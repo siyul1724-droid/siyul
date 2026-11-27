@@ -1,0 +1,2722 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PaceSpec — 러닝 분석·회복 코치 앱</title>
+    <meta name="description" content="러닝 기록 상위 백분위 분석, 페이스 일관성 진단, 주간 최적 빈도 설계, 러닝 후 식사·스트레칭 가이드, BPM 맞춤 음악 추천 앱" />
+    <meta property="og:title" content="PaceSpec — 러닝 분석·회복 코치 앱" />
+    <meta property="og:description" content="러닝 기록 상위 백분위 분석, 페이스 일관성 진단, 주간 최적 빈도 설계, 러닝 후 식사·스트레칭 가이드, BPM 맞춤 음악 추천 앱" />
+    <meta property="og:type" content="website" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+    <style id="pacespec-style">
+      :root {
+        --font-display: 'Plus Jakarta Sans', 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+        --font-body: 'Noto Sans KR', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+        --bg-canvas: #f8fafc;
+        --bg-surface: #ffffff;
+        --bg-subtle: #f1f5f9;
+        --border-hairline: #e2e8f0;
+        --border-subtle: #f1f5f9;
+
+        --text-primary: #0f172a;
+        --text-secondary: #475569;
+        --text-muted: #64748b;
+
+        --accent: #1d4ed8;
+        --accent-hover: #1e40af;
+        --accent-soft: #eff6ff;
+        --accent-border: #bfdbfe;
+
+        --status-optimal: #15803d;
+        --status-optimal-bg: #f0fdf4;
+        --status-optimal-border: #bbf7d0;
+        --status-caution: #b45309;
+        --status-caution-bg: #fffbeb;
+        --status-caution-border: #fde68a;
+        --status-warning: #b91c1c;
+        --status-warning-bg: #fef2f2;
+        --status-warning-border: #fecaca;
+      }
+
+      *, *::before, *::after {
+        box-sizing: border-box;
+      }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        background-color: var(--bg-canvas);
+        color: var(--text-primary);
+        font-family: var(--font-body);
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      h1, h2, h3, h4 {
+        margin: 0;
+        font-family: var(--font-display);
+        text-wrap: balance;
+      }
+
+      p {
+        margin: 0;
+      }
+
+      button, input, select {
+        font-family: inherit;
+      }
+
+      button:focus-visible, input:focus-visible, select:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .mono {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .tabular {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Layout Shell */
+      .app-shell {
+        min-height: 100vh;
+        padding-bottom: 76px;
+      }
+
+      /* 3-Zone Sticky Top Bar */
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        border-bottom: 1px solid var(--border-hairline);
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(8px);
+      }
+
+      .topbar-inner {
+        max-width: 1152px;
+        margin: 0 auto;
+        height: 52px;
+        padding: 0 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 32px;
+      }
+
+      .brand {
+        background: none;
+        border: none;
+        padding: 0;
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .desktop-nav {
+        display: none;
+        align-items: center;
+        gap: 28px;
+      }
+
+      .desktop-nav-btn {
+        position: relative;
+        background: none;
+        border: none;
+        padding: 15px 0;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .desktop-nav-btn:hover {
+        color: var(--text-primary);
+      }
+
+      .desktop-nav-btn.active {
+        color: var(--accent);
+        font-weight: 600;
+      }
+
+      .desktop-nav-btn.active::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 2px;
+        background-color: var(--accent);
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 40px;
+        padding: 8px 16px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        border: 1px solid transparent;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 150ms, border-color 150ms, color 150ms;
+      }
+
+      .btn-sm {
+        min-height: 38px;
+        padding: 6px 14px;
+        font-size: 12px;
+      }
+
+      .btn-primary {
+        background-color: var(--accent);
+        color: #ffffff;
+      }
+
+      .btn-primary:hover {
+        background-color: var(--accent-hover);
+      }
+
+      .btn-secondary {
+        background-color: var(--bg-surface);
+        border-color: var(--border-hairline);
+        color: var(--text-primary);
+      }
+
+      .btn-secondary:hover {
+        background-color: var(--bg-canvas);
+      }
+
+      .btn-dark {
+        background-color: var(--text-primary);
+        color: #ffffff;
+      }
+
+      .btn-selected-green {
+        background-color: var(--status-optimal-bg);
+        border-color: var(--status-optimal);
+        color: var(--status-optimal);
+      }
+
+      .btn-icon {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0;
+        background: transparent;
+        border: none;
+        border-radius: 8px;
+        color: var(--text-muted);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+
+      .btn-icon:hover {
+        background-color: var(--bg-subtle);
+        color: var(--text-primary);
+      }
+
+      .btn-icon:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+
+      /* Main Container */
+      .main-wrap {
+        max-width: 1152px;
+        margin: 0 auto;
+        padding: 24px 16px;
+      }
+
+      .sub-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 16px;
+        margin-bottom: 24px;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .page-title {
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+      }
+
+      .meta-line {
+        margin-top: 4px;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      /* Surface Cards (Single-Elevation Depth) */
+      .card {
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: 12px;
+        padding: 20px;
+      }
+
+      .card-flush {
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+
+      .card-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+
+      .grid-7 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+
+      .stack-24 {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      /* Run Strip */
+      .run-strip-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 10px;
+      }
+
+      .run-strip {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+        padding-bottom: 4px;
+      }
+
+      .run-chip-card {
+        min-width: 215px;
+        flex-shrink: 0;
+        background: rgba(255, 255, 255, 0.85);
+        border: 1px solid var(--border-hairline);
+        border-radius: 12px;
+        padding: 14px;
+        text-align: left;
+        cursor: pointer;
+        transition: border-color 150ms, background-color 150ms;
+      }
+
+      .run-chip-card:hover {
+        border-color: #cbd5e1;
+        background: #ffffff;
+      }
+
+      .run-chip-card.active {
+        border-color: var(--accent);
+        background: #ffffff;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      }
+
+      .run-chip-top {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .run-chip-title {
+        margin-top: 4px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .run-chip-sub {
+        margin-top: 4px;
+        font-size: 12px;
+        color: var(--text-secondary);
+      }
+
+      /* Big Metrics */
+      .metric-hero {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 10px;
+        margin-top: 8px;
+      }
+
+      .metric-big {
+        font-size: 30px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+      }
+
+      .metric-tier {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .text-accent { color: var(--accent); }
+      .text-optimal { color: var(--status-optimal); }
+      .text-caution { color: var(--status-caution); }
+      .text-warning { color: var(--status-warning); }
+
+      /* Stat Triplet Row */
+      .stat-triplet {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        border-top: 1px solid var(--border-subtle);
+        padding-top: 14px;
+        margin-top: 14px;
+        font-size: 12px;
+      }
+
+      .stat-label {
+        color: var(--text-muted);
+        display: block;
+      }
+
+      .stat-value {
+        margin-top: 2px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-primary);
+        display: block;
+      }
+
+      /* Split Bar Chart */
+      .split-bars {
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+        height: 132px;
+        border-bottom: 1px solid var(--border-hairline);
+        padding-bottom: 8px;
+        margin-top: 18px;
+      }
+
+      .split-bar-col {
+        flex: 1;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+      }
+
+      .split-bar-val {
+        font-size: 10px;
+        color: var(--text-muted);
+        margin-bottom: 4px;
+      }
+
+      .split-bar-rect {
+        width: 100%;
+        max-width: 34px;
+        border-radius: 4px 4px 0 0;
+        background-color: #cbd5e1;
+        transition: height 200ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .split-bar-rect.fastest { background-color: var(--accent); }
+      .split-bar-rect.outlier { background-color: #f59e0b; }
+
+      .split-labels {
+        display: flex;
+        gap: 6px;
+        margin-top: 6px;
+      }
+
+      .split-label-item {
+        flex: 1;
+        text-align: center;
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      /* Tables */
+      .table-wrap {
+        width: 100%;
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        font-size: 14px;
+      }
+
+      thead th {
+        padding: 11px 18px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-muted);
+        background-color: #f8fafc;
+        border-bottom: 1px solid var(--border-hairline);
+        white-space: nowrap;
+      }
+
+      tbody td {
+        padding: 12px 18px;
+        border-bottom: 1px solid var(--border-subtle);
+        color: var(--text-secondary);
+      }
+
+      tbody tr:last-child td {
+        border-bottom: none;
+      }
+
+      tbody tr.selectable {
+        cursor: pointer;
+      }
+
+      tbody tr.selectable:hover {
+        background-color: #f8fafc;
+      }
+
+      tbody tr.selected {
+        background-color: rgba(239, 246, 255, 0.6);
+      }
+
+      .text-right { text-align: right; }
+
+      /* Segmented & Filter Controls */
+      .seg-group {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        padding: 4px;
+        background-color: var(--bg-subtle);
+        border-radius: 8px;
+      }
+
+      .seg-btn {
+        min-height: 34px;
+        padding: 6px 12px;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .seg-btn:hover {
+        color: var(--text-primary);
+      }
+
+      .seg-btn.active {
+        background-color: #ffffff;
+        color: var(--text-primary);
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+      }
+
+      .chip-btn {
+        min-height: 36px;
+        padding: 6px 12px;
+        border: 1px solid var(--border-hairline);
+        border-radius: 8px;
+        background-color: #ffffff;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .chip-btn:hover {
+        color: var(--text-primary);
+        border-color: #cbd5e1;
+      }
+
+      .chip-btn.active {
+        border-color: var(--accent);
+        background-color: var(--accent-soft);
+        color: var(--accent);
+        font-weight: 600;
+      }
+
+      .chip-btn.solid {
+        border-color: var(--accent);
+        background-color: var(--accent);
+        color: #ffffff;
+        font-weight: 600;
+      }
+
+      .chip-btn.done {
+        border-color: var(--status-optimal-border);
+        background-color: var(--status-optimal-bg);
+        color: var(--status-optimal);
+      }
+
+      /* Form Inputs */
+      .field-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        margin-bottom: 6px;
+      }
+
+      .input, .select {
+        width: 100%;
+        min-height: 40px;
+        padding: 8px 12px;
+        border: 1px solid var(--border-hairline);
+        border-radius: 8px;
+        background-color: #ffffff;
+        font-size: 14px;
+        color: var(--text-primary);
+      }
+
+      .input:focus, .select:focus {
+        border-color: var(--accent);
+        outline: none;
+      }
+
+      input[type="range"] {
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+
+      /* Divided Lists */
+      .divide-list > * {
+        padding: 16px 0;
+        border-top: 1px solid var(--border-hairline);
+      }
+
+      .divide-list > *:first-child {
+        border-top: none;
+        padding-top: 4px;
+      }
+
+      .divide-list > *:last-child {
+        padding-bottom: 0;
+      }
+
+      /* Weekly Schedule Day Tiles */
+      .day-tile {
+        min-height: 132px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 14px;
+        border-radius: 12px;
+        border: 1px solid var(--border-hairline);
+        background-color: #ffffff;
+        text-align: left;
+        cursor: pointer;
+        transition: border-color 150ms, background-color 150ms;
+      }
+
+      .day-tile.run-easy { background-color: #f8fafc; }
+      .day-tile.run-quality {
+        border-color: var(--accent-border);
+        background-color: rgba(239, 246, 255, 0.45);
+      }
+      .day-tile.checked {
+        border-color: var(--status-optimal);
+        background-color: rgba(240, 253, 244, 0.65);
+      }
+
+      .checkbox-box {
+        width: 20px;
+        height: 20px;
+        border-radius: 5px;
+        border: 1px solid #cbd5e1;
+        background-color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #ffffff;
+        flex-shrink: 0;
+      }
+
+      .checkbox-box.checked {
+        border-color: var(--status-optimal);
+        background-color: var(--status-optimal);
+      }
+
+      /* Alert Notice */
+      .notice-amber {
+        border: 1px solid var(--status-caution-border);
+        background-color: var(--status-caution-bg);
+        color: #78350f;
+        border-radius: 12px;
+        padding: 14px 16px;
+        font-size: 12px;
+      }
+
+      /* Mobile Bottom Navigation (<= 768px) */
+      .mobile-bottom-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 40;
+        height: 56px;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        border-top: 1px solid var(--border-hairline);
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(8px);
+      }
+
+      .mobile-nav-btn {
+        min-height: 44px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        background: none;
+        border: none;
+        color: var(--text-muted);
+        cursor: pointer;
+        font-size: 11px;
+        font-weight: 500;
+      }
+
+      .mobile-nav-btn.active {
+        color: var(--accent);
+        font-weight: 600;
+      }
+
+      /* Modals */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        background-color: rgba(15, 23, 42, 0.42);
+        backdrop-filter: blur(2px);
+      }
+
+      .modal-panel {
+        width: 100%;
+        max-width: 560px;
+        max-height: 90vh;
+        overflow-y: auto;
+        background-color: #ffffff;
+        border: 1px solid var(--border-hairline);
+        border-radius: 16px 16px 0 0;
+      }
+
+      .modal-head {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--border-hairline);
+        background-color: #ffffff;
+      }
+
+      .modal-body {
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .modal-foot {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        padding-top: 14px;
+        border-top: 1px solid var(--border-hairline);
+      }
+
+      /* Responsive Breakpoints */
+      @media (min-width: 640px) {
+        .topbar-inner { padding: 0 32px; }
+        .main-wrap { padding: 32px; }
+        .card { padding: 24px; }
+        .page-title { font-size: 24px; }
+        .grid-3 { grid-template-columns: repeat(3, 1fr); }
+        .modal-backdrop { align-items: center; padding: 16px; }
+        .modal-panel { border-radius: 12px; }
+      }
+
+      @media (min-width: 768px) {
+        .app-shell { padding-bottom: 48px; }
+        .desktop-nav { display: flex; }
+        .mobile-bottom-nav { display: none; }
+      }
+
+      @media (min-width: 1024px) {
+        .grid-2 { grid-template-columns: repeat(2, 1fr); }
+        .grid-7 { grid-template-columns: repeat(7, 1fr); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script id="pacespec-script">
+      (function () {
+        'use strict';
+
+        /* ================================
+           1. Storage (file:// safe fallback)
+           ================================ */
+        var memoryStore = {};
+        function loadStore(key, fallback) {
+          try {
+            var raw = window.localStorage.getItem(key);
+            if (!raw) return fallback;
+            return JSON.parse(raw);
+          } catch (e) {
+            return memoryStore[key] !== undefined ? memoryStore[key] : fallback;
+          }
+        }
+        function saveStore(key, val) {
+          memoryStore[key] = val;
+          try {
+            window.localStorage.setItem(key, JSON.stringify(val));
+          } catch (e) {
+            // file:// 모드 등에서 차단될 경우 메모리 유지
+          }
+        }
+
+        function escapeHtml(str) {
+          return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
+
+        /* ================================
+           2. Domain Data & Initial State
+           ================================ */
+        var STORAGE_KEYS = {
+          profile: 'pacespec_html_profile_v1',
+          runs: 'pacespec_html_runs_v1',
+          weeklyDone: 'pacespec_html_weekly_v1',
+        };
+
+        var DEFAULT_PROFILE = {
+          name: '러너',
+          gender: 'male',
+          ageGroup: '30s',
+          weightKg: 72,
+          experience: 'intermediate',
+          goal: 'health',
+          preferredGenre: 'all',
+        };
+
+        var INITIAL_RUNS = [
+          {
+            id: 'run-today-5k',
+            title: '한강 저녁 5km 균일주',
+            dateISO: '2026-11-25',
+            distanceKm: 5,
+            splitsSec: [345, 342, 348, 344, 336],
+            timeOfDay: 'night',
+            sorenessArea: 'calf',
+            selectedMealTitle: '',
+            completedStretchIds: [],
+          },
+          {
+            id: 'run-prev-10k',
+            title: '주말 10km 네거티브 빌드업',
+            dateISO: '2026-11-22',
+            distanceKm: 10,
+            splitsSec: [328, 325, 322, 318, 316, 312, 308, 305, 299, 294],
+            timeOfDay: 'morning',
+            sorenessArea: 'hamstring',
+            selectedMealTitle: '',
+            completedStretchIds: [],
+          },
+          {
+            id: 'run-prev-overpace',
+            title: '퇴근 후 6km 오버페이스 테스트',
+            dateISO: '2026-11-19',
+            distanceKm: 6,
+            splitsSec: [295, 302, 318, 340, 412, 368],
+            timeOfDay: 'night',
+            sorenessArea: 'knee_itb',
+            selectedMealTitle: '',
+            completedStretchIds: [],
+          },
+        ];
+
+        var STRETCH_LIBRARY = {
+          calf: [
+            {
+              id: 'calf-wall',
+              name: '벽 짚고 비복근(종아리 상부) 늘리기',
+              targetArea: '종아리 상부 · 아킬레스건',
+              durationSec: 30,
+              postureSteps: [
+                '벽을 마주 보고 서서 양손을 어깨 높이로 벽에 댑니다.',
+                '스트레칭할 다리를 뒤로 한 보 빼고 뒤꿈치를 바닥에 완전히 밀착합니다.',
+                '뒷무릎을 곧게 편 상태에서 앞무릎을 천천히 구부려 체중을 실어줍니다.',
+              ],
+              breathingCue: '내쉬는 숨에 뒤꿈치가 뜨지 않도록 바닥으로 지그시 누르며 30초 유지(좌우 각 1회).',
+              avoidCue: '반동을 주며 위아래로 튕기지 마세요. 아킬레스건 미세 파열 위험이 있습니다.',
+            },
+            {
+              id: 'soleus-bent',
+              name: '무릎 굽힌 가자미근 심부 스트레칭',
+              targetArea: '종아리 하부 · 발목 가동성',
+              durationSec: 30,
+              postureSteps: [
+                '벽 스트레칭 자세에서 뒷다리의 무릎을 15~20도 살짝 구부립니다.',
+                '뒤꿈치는 여전히 바닥에 고정한 채 정강이를 앞으로 지그시 낮춥니다.',
+              ],
+              breathingCue: '복식 호흡으로 5초 들이마시고 5초 내쉬며 종아리 깊숙한 이완을 느낍니다.',
+              avoidCue: '뒤꿈치가 바닥에서 들리면 자극이 분산되니 보폭을 살짝 좁혀 조절하세요.',
+            },
+          ],
+          hamstring: [
+            {
+              id: 'hamstring-hinge',
+              name: '한쪽 다리 뻗고 골반 접기 (스탠딩 햄스트링)',
+              targetArea: '허벅지 뒤쪽(햄스트링)',
+              durationSec: 30,
+              postureSteps: [
+                '한 발을 앞으로 반 보 내딛고 발끝을 몸쪽으로 당깁니다.',
+                '허리를 둥글게 말지 말고 엉덩이를 뒤로 빼며 상체를 20~30도 숙입니다.',
+              ],
+              breathingCue: '허리를 쭉 편 상태로 내쉬는 숨에 가슴을 허벅지 쪽으로 1cm만 더 낮춥니다.',
+              avoidCue: '등이 굽으면 햄스트링 대신 허리 디스크에 압박이 갑니다. 시선은 앞 바닥을 보세요.',
+            },
+          ],
+          knee_itb: [
+            {
+              id: 'itb-cross',
+              name: '교차 선 자세 장경인대(외측 허벅지) 스트레칭',
+              targetArea: '장경인대 · 무릎 바깥쪽',
+              durationSec: 30,
+              postureSteps: [
+                '오른발을 왼발 뒤쪽으로 교차해 서고, 왼팔을 머리 위로 뻗습니다.',
+                '골반을 오른쪽으로 밀어내며 상체를 왼쪽으로 부드럽게 기울입니다.',
+              ],
+              breathingCue: '허벅지 바깥쪽 라인이 길어지는 느낌으로 천천히 호흡하며 30초 유지합니다.',
+              avoidCue: '무릎 바깥쪽에 날카로운 통증이 느껴지면 각도를 즉시 줄이세요.',
+            },
+            {
+              id: 'quad-standing',
+              name: '대퇴사두근(앞허벅지) 스탠딩 릴리즈',
+              targetArea: '앞허벅지 · 무릎 슬개건 감압',
+              durationSec: 30,
+              postureSteps: [
+                '벽이나 의자를 한 손으로 잡고 서서 한쪽 발목을 뒤로 잡습니다.',
+                '무릎이 옆으로 벌어지지 않도록 양 무릎을 나란히 모으고 골반을 앞으로 살짝 밀어줍니다.',
+              ],
+              breathingCue: '허리가 과도하게 꺾이지 않도록 복부에 살짝 힘을 주고 30초 호흡합니다.',
+              avoidCue: '발목을 무리하게 엉덩이까지 당기려다 허리를 젖히지 마세요.',
+            },
+          ],
+          hip: [
+            {
+              id: 'hip-flexor-lunge',
+              name: '로우 런지 장요근(고관절 앞쪽) 스트레칭',
+              targetArea: '장요근 · 골반 굴곡근',
+              durationSec: 35,
+              postureSteps: [
+                '한쪽 무릎을 바닥에 대고 앞다리는 90도로 세운 런지 자세를 잡습니다.',
+                '꼬리뼈를 안으로 말아 넣는 느낌(골반 후방경사)을 주며 체중을 앞으로 옮깁니다.',
+              ],
+              breathingCue: '뒷다리 사타구니 앞쪽이 시원하게 열릴 때 깊은 호흡을 4회 반복합니다.',
+              avoidCue: '상체를 뒤로 젖혀 허리로 버티지 말고 상체는 수직으로 세우세요.',
+            },
+            {
+              id: 'figure-four',
+              name: '누워서 4자 다리(이상근·둔근) 스트레칭',
+              targetArea: '엉덩이 심부 · 이상근',
+              durationSec: 35,
+              postureSteps: [
+                '바닥에 등을 대고 누워 양 무릎을 세웁니다.',
+                '오른쪽 발목을 왼쪽 무릎 위에 올리고, 왼쪽 허벅지 뒤를 양손으로 감싸 가슴 쪽으로 당깁니다.',
+              ],
+              breathingCue: '어깨와 목에 힘을 빼고 바닥에 붙인 채 35초간 천천히 호흡합니다.',
+              avoidCue: '꼬리뼈가 바닥에서 과도하게 들리지 않도록 당기는 강도를 조절하세요.',
+            },
+          ],
+          foot: [
+            {
+              id: 'plantar-pull',
+              name: '발가락 젖혀 족저근막 이완',
+              targetArea: '발바닥 아치 · 족저근막',
+              durationSec: 30,
+              postureSteps: [
+                '의자에 앉아 한쪽 발목을 반대쪽 허벅지 위에 올립니다.',
+                '한 손으로 발뒤꿈치를 고정하고 다른 손으로 엄지발가락을 포함한 발가락 전체를 정강이 방향으로 부드럽게 당깁니다.',
+              ],
+              breathingCue: '발바닥 중앙 아치가 팽팽하게 늘어나는 상태에서 30초간 호흡합니다.',
+              avoidCue: '차가운 발 상태에서 갑자기 세게 꺾지 말고, 손으로 발바닥을 10초 문지른 뒤 시행하세요.',
+            },
+          ],
+        };
+
+        var TRACK_CATALOG = [
+          { id: 't1', title: 'Supernova', artist: 'aespa', bpm: 120, genre: 'kpop', phase: 'warmup', phaseLabel: '워밍업', duration: '2:58' },
+          { id: 't2', title: 'Levitating', artist: 'Dua Lipa', bpm: 103, genre: 'pop', phase: 'warmup', phaseLabel: '워밍업', duration: '3:23' },
+          { id: 't3', title: 'SICKO MODE (Intro Groove)', artist: 'Travis Scott', bpm: 118, genre: 'hiphop', phase: 'warmup', phaseLabel: '워밍업', duration: '3:12' },
+          { id: 't4', title: 'Midnight City', artist: 'M83', bpm: 105, genre: 'electronic', phase: 'warmup', phaseLabel: '워밍업', duration: '4:03' },
+          { id: 't5', title: 'ETA', artist: 'NewJeans', bpm: 162, genre: 'kpop', phase: 'cruise', phaseLabel: '메인 크루즈', duration: '2:31' },
+          { id: 't6', title: '파이팅 해야지 (Feat. 이영지)', artist: '부석순 (SEVENTEEN)', bpm: 166, genre: 'kpop', phase: 'cruise', phaseLabel: '메인 크루즈', duration: '3:24' },
+          { id: 't7', title: 'Blinding Lights', artist: 'The Weeknd', bpm: 171, genre: 'pop', phase: 'cruise', phaseLabel: '메인 크루즈', duration: '3:20' },
+          { id: 't8', title: "Can't Hold Us", artist: 'Macklemore & Ryan Lewis', bpm: 146, genre: 'hiphop', phase: 'cruise', phaseLabel: '메인 크루즈', duration: '4:18' },
+          { id: 't9', title: 'Lose Yourself', artist: 'Eminem', bpm: 171, genre: 'hiphop', phase: 'cruise', phaseLabel: '메인 크루즈', duration: '5:20' },
+          { id: 't10', title: 'Runaway (U & I)', artist: 'Galantis', bpm: 168, genre: 'electronic', phase: 'cruise', phaseLabel: '메인 크루즈', duration: '3:47' },
+          { id: 't11', title: 'MANIAC', artist: 'VIVIZ', bpm: 176, genre: 'kpop', phase: 'kick', phaseLabel: '막판 스퍼트', duration: '3:15' },
+          { id: 't12', title: 'Run Boy Run', artist: 'Woodkid', bpm: 180, genre: 'pop', phase: 'kick', phaseLabel: '막판 스퍼트', duration: '3:33' },
+          { id: 't13', title: 'POWER', artist: 'Kanye West', bpm: 154, genre: 'hiphop', phase: 'kick', phaseLabel: '막판 스퍼트', duration: '4:52', matchNote: '하프타임 보폭 매칭' },
+          { id: 't14', title: 'Titanium (178 Edit)', artist: 'David Guetta ft. Sia', bpm: 178, genre: 'electronic', phase: 'kick', phaseLabel: '막판 스퍼트', duration: '4:05' },
+          { id: 't15', title: 'Ditto', artist: 'NewJeans', bpm: 100, genre: 'kpop', phase: 'cooldown', phaseLabel: '쿨다운', duration: '3:05' },
+          { id: 't16', title: 'Sunflower', artist: 'Post Malone & Swae Lee', bpm: 90, genre: 'pop', phase: 'cooldown', phaseLabel: '쿨다운', duration: '2:38' },
+          { id: 't17', title: 'Nights', artist: 'Frank Ocean', bpm: 92, genre: 'hiphop', phase: 'cooldown', phaseLabel: '쿨다운', duration: '5:07' },
+          { id: 't18', title: 'Strobe (Radio Edit)', artist: 'deadmau5', bpm: 98, genre: 'electronic', phase: 'cooldown', phaseLabel: '쿨다운', duration: '3:34' },
+        ];
+
+        var EXP_LABELS = { beginner: '입문', intermediate: '중급', advanced: '숙련' };
+        var GOAL_LABELS = {
+          fat_loss: '체지방 감량',
+          health: '건강 · 체력 유지',
+          pace_pr: '기록 단축',
+          stress_relief: '스트레스 해소',
+        };
+
+        /* ================================
+           3. Domain Calculation Engines
+           ================================ */
+        function formatPace(secPerKm) {
+          var rounded = Math.max(90, Math.round(secPerKm));
+          var min = Math.floor(rounded / 60);
+          var sec = rounded % 60;
+          return min + "'" + String(sec).padStart(2, '0') + '"';
+        }
+
+        function formatDuration(totalSec) {
+          var rounded = Math.max(0, Math.round(totalSec));
+          var hrs = Math.floor(rounded / 3600);
+          var mins = Math.floor((rounded % 3600) / 60);
+          var secs = rounded % 60;
+          if (hrs > 0) {
+            return hrs + ':' + String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+          }
+          return mins + ':' + String(secs).padStart(2, '0');
+        }
+
+        function normalCdf(z) {
+          var t = 1 / (1 + 0.2316419 * Math.abs(z));
+          var d = 0.3989423 * Math.exp((-z * z) / 2);
+          var prob =
+            d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+          return z > 0 ? 1 - prob : prob;
+        }
+
+        function getCohortPaceParams(distanceKm, gender, ageGroup) {
+          var baseMedian = 340;
+          if (distanceKm <= 3.5) baseMedian = 328;
+          else if (distanceKm <= 7) baseMedian = 342;
+          else if (distanceKm <= 15) baseMedian = 358;
+          else baseMedian = 376;
+
+          var genderFactor = gender === 'female' ? 1.125 : 1.0;
+          var ageFactors = { '20s': 0.97, '30s': 1.0, '40s': 1.045, '50s': 1.11 };
+          var medianPaceSec = Math.round(baseMedian * genderFactor * (ageFactors[ageGroup] || 1.0));
+          var stdDevSec = Math.round(medianPaceSec * 0.165);
+          return { medianPaceSec: medianPaceSec, stdDevSec: stdDevSec };
+        }
+
+        function calculatePercentile(run, profile) {
+          var totalTimeSec = run.splitsSec.reduce(function (a, b) { return a + b; }, 0);
+          var avgPaceSec = totalTimeSec / Math.max(1, run.splitsSec.length);
+          var isGpsOutlier = avgPaceSec < 140;
+          var isTooShort = run.distanceKm < 1;
+
+          var params = getCohortPaceParams(run.distanceKm, profile.gender, profile.ageGroup);
+          var medianPaceSec = params.medianPaceSec;
+          var stdDevSec = params.stdDevSec;
+
+          var z = (avgPaceSec - medianPaceSec) / stdDevSec;
+          var rawTopPct = normalCdf(z) * 100;
+          var topPercentile = Math.min(99.5, Math.max(0.5, Number(rawTopPct.toFixed(1))));
+
+          var tierLabel = '건강한 입문자';
+          var tierDescription = '기초 심폐 지구력을 다지는 단계로, 속도보다 부상 없는 꾸준한 주간 빈도가 중요합니다.';
+          if (topPercentile <= 5) {
+            tierLabel = '서브 엘리트 · 최상위권';
+            tierDescription = '동일 연령·성별 러너 중 최상위 5%에 해당하는 뛰어난 심폐 능력과 페이스 효율입니다.';
+          } else if (topPercentile <= 20) {
+            tierLabel = '상위권 마니아 러너';
+            tierDescription = '체계적인 주간 훈련이 몸에 배어 있으며, 10K·하프 대회에서도 경쟁력 있는 기록입니다.';
+          } else if (topPercentile <= 50) {
+            tierLabel = '안정적 중급 러너';
+            tierDescription = '전체 러너 평균을 상회하는 건강한 기록입니다. 존2 조깅 비중을 높이면 빠르게 상위 20%에 진입할 수 있습니다.';
+          }
+
+          var milestones = [50, 30, 20, 10, 5, 1];
+          var nextMilestone = 1;
+          for (var i = 0; i < milestones.length; i++) {
+            if (milestones[i] < topPercentile) {
+              nextMilestone = milestones[i];
+              break;
+            }
+          }
+          var zLookup = { 50: 0, 30: -0.524, 20: -0.842, 10: -1.282, 5: -1.645, 1: -2.326 };
+          var targetPace = medianPaceSec + (zLookup[nextMilestone] || -1.645) * stdDevSec;
+          var paceGapToNextSec = Math.max(1, Math.round(avgPaceSec - targetPace));
+
+          var bellCurvePoints = [];
+          var minPace = Math.max(180, medianPaceSec - stdDevSec * 2.6);
+          var maxPace = medianPaceSec + stdDevSec * 2.6;
+          var steps = 36;
+          for (var s = 0; s <= steps; s++) {
+            var p = minPace + ((maxPace - minPace) * s) / steps;
+            var zp = (p - medianPaceSec) / stdDevSec;
+            bellCurvePoints.push({ paceSec: Math.round(p), density: Math.exp(-0.5 * zp * zp) });
+          }
+
+          return {
+            topPercentile: topPercentile,
+            avgPaceSec: avgPaceSec,
+            totalTimeSec: totalTimeSec,
+            cohortMedianPaceSec: medianPaceSec,
+            tierLabel: tierLabel,
+            tierDescription: tierDescription,
+            nextMilestonePercentile: nextMilestone,
+            paceGapToNextSec: paceGapToNextSec,
+            bellCurvePoints: bellCurvePoints,
+            isGpsOutlier: isGpsOutlier,
+            isTooShort: isTooShort,
+          };
+        }
+
+        function analyzePaceConsistency(splitsSec, excludeOutliers) {
+          var sorted = splitsSec.slice().sort(function (a, b) { return a - b; });
+          var median = sorted[Math.floor(sorted.length / 2)] || 350;
+          var outlierKmIndices = [];
+          for (var i = 0; i < splitsSec.length; i++) {
+            if (splitsSec[i] > median * 1.18) outlierKmIndices.push(i + 1);
+          }
+
+          var activeSplits =
+            excludeOutliers && outlierKmIndices.length > 0 && splitsSec.length - outlierKmIndices.length >= 2
+              ? splitsSec.filter(function (_, idx) { return outlierKmIndices.indexOf(idx + 1) === -1; })
+              : splitsSec;
+
+          var n = Math.max(1, activeSplits.length);
+          var meanPaceSec = activeSplits.reduce(function (a, b) { return a + b; }, 0) / n;
+          var variance =
+            activeSplits.reduce(function (acc, p) { return acc + Math.pow(p - meanPaceSec, 2); }, 0) / n;
+          var stdDevSec = Math.sqrt(variance);
+          var cvPercent = Number(((stdDevSec / Math.max(1, meanPaceSec)) * 100).toFixed(1));
+
+          var filteredSplits =
+            outlierKmIndices.length > 0 && splitsSec.length - outlierKmIndices.length >= 2
+              ? splitsSec.filter(function (_, idx) { return outlierKmIndices.indexOf(idx + 1) === -1; })
+              : splitsSec;
+          var adjMean = filteredSplits.reduce(function (a, b) { return a + b; }, 0) / filteredSplits.length;
+          var adjSd = Math.sqrt(
+            filteredSplits.reduce(function (acc, p) { return acc + Math.pow(p - adjMean, 2); }, 0) /
+              filteredSplits.length
+          );
+          var adjustedCvPercent = Number(((adjSd / Math.max(1, adjMean)) * 100).toFixed(1));
+
+          var gradeLabel = '매우 일정 · 마스터 레벨';
+          var gradeClass = 'text-optimal';
+          if (cvPercent >= 10) {
+            gradeLabel = '페이스 편차 큼 (오버페이스 주의)';
+            gradeClass = 'text-warning';
+          } else if (cvPercent >= 6) {
+            gradeLabel = '변동폭 보통 (후반 관리 필요)';
+            gradeClass = 'text-caution';
+          } else if (cvPercent >= 3) {
+            gradeLabel = '안정적 페이스 운용';
+            gradeClass = 'text-accent';
+          }
+
+          var mid = Math.floor(n / 2);
+          var firstHalf = activeSplits.slice(0, Math.max(1, mid));
+          var secondHalf = activeSplits.slice(Math.max(1, mid));
+          var firstHalfAvgSec = firstHalf.reduce(function (a, b) { return a + b; }, 0) / firstHalf.length;
+          var secondHalfAvgSec = secondHalf.reduce(function (a, b) { return a + b; }, 0) / secondHalf.length;
+
+          var diff = secondHalfAvgSec - firstHalfAvgSec;
+          var splitPattern = 'even';
+          var splitPatternShort = '이븐 스플릿';
+          if (diff <= -4) {
+            splitPattern = 'negative';
+            splitPatternShort = '네거티브 스플릿';
+          } else if (diff >= 5) {
+            splitPattern = 'positive';
+            splitPatternShort = '포지티브 스플릿';
+          }
+
+          var fastIdx = 0;
+          for (var k = 1; k < splitsSec.length; k++) {
+            if (splitsSec[k] < splitsSec[fastIdx]) fastIdx = k;
+          }
+
+          var coachingNote =
+            '전 구간 에너지 분배가 이상적입니다. 현재 리듬을 유지하면서 주 1회 롱런 거리를 소폭 늘려보세요.';
+          if (splitPattern === 'positive' && cvPercent >= 6) {
+            coachingNote =
+              '초반 1~2km를 목표보다 빠르게 출발해 후반 심박이 급상승했습니다. 다음 러닝에서는 첫 1km를 지금보다 10~15초/km 느리게 시작하세요.';
+          } else if (splitPattern === 'negative') {
+            coachingNote =
+              '초반을 여유롭게 열고 후반에 속도를 올리는 가장 이상적인 네거티브 스플릿입니다. 피로 누적 대비 심폐 효율이 매우 좋습니다.';
+          } else if (outlierKmIndices.length > 0 && !excludeOutliers) {
+            coachingNote =
+              outlierKmIndices.join(', ') +
+              'km 구간에 신호 대기 또는 급격한 감속이 감지되었습니다. 정지 구간을 제외한 실질 변동계수는 ' +
+              adjustedCvPercent +
+              '%입니다.';
+          }
+
+          return {
+            meanPaceSec: meanPaceSec,
+            stdDevSec: stdDevSec,
+            cvPercent: cvPercent,
+            gradeLabel: gradeLabel,
+            gradeClass: gradeClass,
+            splitPatternShort: splitPatternShort,
+            firstHalfAvgSec: firstHalfAvgSec,
+            secondHalfAvgSec: secondHalfAvgSec,
+            fastestKm: fastIdx + 1,
+            outlierKmIndices: outlierKmIndices,
+            adjustedCvPercent: adjustedCvPercent,
+            coachingNote: coachingNote,
+          };
+        }
+
+        function recommendWeeklyFrequency(experience, goal) {
+          if (experience === 'beginner') {
+            var isFatLoss = goal === 'fat_loss';
+            return {
+              recommendedDays: 3,
+              weeklyRangeLabel: '주 3회 권장 (격일 루틴)',
+              zoneSplitLabel: '저강도 대화 가능 페이스(Zone 2) 100%',
+              maxWeeklyIncreasePercent: 10,
+              rationale: isFatLoss
+                ? '입문 단계에서 체지방 감량이 목표일 때는 연속 러닝보다 주 3회 러닝 + 주 2회 가벼운 근력·빠른 걷기 병행이 무릎·정강이 부상을 막고 기초대사량을 지키는 데 가장 효과적입니다.'
+                : '근육·힘줄은 심폐보다 회복 속도가 느립니다. 러닝 후 최소 48시간의 회복 간격을 두는 주 3회 격일 패턴이 3개월 이상 꾸준히 지속되는 최적의 빈도입니다.',
+              schedule: [
+                { day: '월', sessionType: '이지런', category: 'run_easy', durationLabel: '25~30분', note: '대화 가능한 편안한 호흡' },
+                { day: '화', sessionType: '하체 보강/걷기', category: 'cross', durationLabel: '30분', note: '스쿼트·런지·속보' },
+                { day: '수', sessionType: '이지런', category: 'run_easy', durationLabel: '30분', note: '케이던스 165+ 리듬 유지' },
+                { day: '목', sessionType: '완전 휴식', category: 'rest', durationLabel: '-', note: '가벼운 폼롤러 마사지' },
+                { day: '금', sessionType: '코어·스트레칭', category: 'cross', durationLabel: '20분', note: '플랭크 및 고관절 가동성' },
+                { day: '토', sessionType: '주말 롱런', category: 'run_long', durationLabel: '35~45분', note: '평소보다 15초 느리게 완주' },
+                { day: '일', sessionType: '완전 휴식', category: 'rest', durationLabel: '-', note: '충분한 수면 및 회복' },
+              ],
+            };
+          }
+          if (experience === 'intermediate') {
+            var isPr = goal === 'pace_pr';
+            return {
+              recommendedDays: 4,
+              weeklyRangeLabel: '주 3~4회 권장 (4회 최적)',
+              zoneSplitLabel: isPr ? 'Zone 2 조깅 80% · 템포/인터벌 20%' : 'Zone 2 조깅 85% · 빌드업 15%',
+              maxWeeklyIncreasePercent: 10,
+              rationale: isPr
+                ? '기록 단축을 위해서는 주 4회 빈도가 가장 효율이 높습니다. 3회의 저강도 회복·지속주와 1회의 역치(템포) 훈련, 1회의 주말 롱런 조합이 심폐 상한선(VO2max)을 끌어올립니다.'
+                : '주 4회 러닝은 대사 건강과 스트레스 해소, 부상 예방 사이의 균형점이 가장 뛰어난 빈도입니다. 고강도 다음 날은 반드시 휴식 또는 이지런을 배치합니다.',
+              schedule: [
+                { day: '월', sessionType: '완전 휴식', category: 'rest', durationLabel: '-', note: '주말 롱런 피로 회복' },
+                { day: '화', sessionType: '이지런', category: 'run_easy', durationLabel: '40분', note: '심박수 135~148 bpm 유지' },
+                { day: '수', sessionType: isPr ? '템포런' : '빌드업런', category: 'run_quality', durationLabel: '35~40분', note: '후반 15분 목표 페이스 가속' },
+                { day: '목', sessionType: '보강 근력', category: 'cross', durationLabel: '30분', note: '둔근·햄스트링 보강' },
+                { day: '금', sessionType: '리커버리런', category: 'run_easy', durationLabel: '30분', note: '다리를 푸는 가벼운 조깅' },
+                { day: '토', sessionType: '주말 롱런', category: 'run_long', durationLabel: '55~70분', note: '네거티브 스플릿 연습' },
+                { day: '일', sessionType: '완전 휴식', category: 'rest', durationLabel: '-', note: '전신 정적 스트레칭' },
+              ],
+            };
+          }
+          return {
+            recommendedDays: 5,
+            weeklyRangeLabel: '주 4~5회 권장 (고수준 퍼포먼스)',
+            zoneSplitLabel: '80/20 양극화 훈련 (이지런 80% · 고강도 20%)',
+            maxWeeklyIncreasePercent: 8,
+            rationale:
+              '주 5회 훈련은 1년 이상 관절 내구성이 검증된 숙련자에게 적합합니다. 주 2회 포인트 훈련(인터벌·템포)을 배치하되, 나머지 3회는 철저히 낮은 심박수로 달려 오버트레이닝을 방지해야 합니다.',
+            schedule: [
+              { day: '월', sessionType: '완전 휴식', category: 'rest', durationLabel: '-', note: '주간 회복일' },
+              { day: '화', sessionType: '인터벌 훈련', category: 'run_quality', durationLabel: '45분', note: '400m/800m 반복 질주' },
+              { day: '수', sessionType: '회복 이지런', category: 'run_easy', durationLabel: '40분', note: '철저한 저심박 Zone 2' },
+              { day: '목', sessionType: '템포 지속주', category: 'run_quality', durationLabel: '50분', note: '젖산 역치 페이스 20분 포함' },
+              { day: '금', sessionType: '회복 이지런', category: 'run_easy', durationLabel: '35분', note: '가볍게 땀만 내는 조깅' },
+              { day: '토', sessionType: '장거리 롱런', category: 'run_long', durationLabel: '80~100분', note: '하프·풀 대비 지구력' },
+              { day: '일', sessionType: '코어·모빌리티', category: 'cross', durationLabel: '25분', note: '발목·고관절 가동성' },
+            ],
+          };
+        }
+
+        function recommendPostRunNutrition(run, profile) {
+          var totalSec = run.splitsSec.reduce(function (a, b) { return a + b; }, 0);
+          var durationMin = Math.round(totalSec / 60);
+          var burnedCalories = Math.round(profile.weightKg * run.distanceKm * 1.036);
+          var hydrationMl = Math.round(durationMin * 11.5 + (run.distanceKm >= 10 ? 250 : 120));
+
+          var isFatLossOrNight = profile.goal === 'fat_loss' || run.timeOfDay === 'night';
+          var isLongOrPr = run.distanceKm >= 10 || profile.goal === 'pace_pr';
+
+          var carbProteinRatio =
+            isLongOrPr && run.timeOfDay !== 'night'
+              ? '탄수화물 3 : 단백질 1 (글리코겐 빠른 재충전)'
+              : isFatLossOrNight
+              ? '탄수화물 1.5 : 단백질 1 (근손실 방지 · 저당 식단)'
+              : '탄수화물 2 : 단백질 1 (균형 회복)';
+
+          var targetProteinG = Math.round(profile.weightKg * 0.35);
+          var targetCarbsG =
+            isLongOrPr && run.timeOfDay !== 'night'
+              ? Math.round(targetProteinG * 2.8)
+              : isFatLossOrNight
+              ? Math.round(targetProteinG * 1.4)
+              : Math.round(targetProteinG * 2.0);
+
+          var mealWindowNote =
+            run.timeOfDay === 'night'
+              ? '야간 러닝 후에는 수면 질을 방해하지 않도록 취침 2시간 전 소화가 잘되는 따뜻한 단백질·저GI 탄수화물을 350~450kcal 내외로 섭취하세요.'
+              : run.timeOfDay === 'morning'
+              ? '아침 러닝 후 30~45분 이내에 탄수화물과 단백질을 함께 보충하면 하루 대사 활성과 근육 회복 효율이 극대화됩니다.'
+              : '러닝 종료 후 45분 골든타임 내 수분과 함께 식사를 진행해 피로 누적과 오후 폭식을 예방하세요.';
+
+          var options = isFatLossOrNight
+            ? [
+                {
+                  title: '편의점 클린 회복 조합',
+                  category: '편의점 즉시 구매',
+                  calories: 345,
+                  carbsG: 36,
+                  proteinG: 29,
+                  fatG: 7,
+                  timing: '운동 후 30분 이내',
+                  reason: '닭가슴살 큐브 + 바나나 1개 + 무가당 두유(190ml) 조합으로 부담 없이 근육 합성을 시작합니다.',
+                },
+                {
+                  title: '순두부 계란찜 & 방울토마토',
+                  category: '가벼운 홈쿡/야식',
+                  calories: 320,
+                  carbsG: 24,
+                  proteinG: 28,
+                  fatG: 11,
+                  timing: '취침 2시간 전까지',
+                  reason: '소화 속도가 빠르고 위장 부담이 적어 야간 러닝 후 수면 방해 없이 단백질을 보충합니다.',
+                },
+                {
+                  title: '그릭요거트 & 오트밀 베리볼',
+                  category: '저당 클린볼',
+                  calories: 380,
+                  carbsG: 44,
+                  proteinG: 24,
+                  fatG: 9,
+                  timing: '운동 후 45분 이내',
+                  reason: '블루베리의 항산화 성분과 복합 탄수화물이 러닝 후 활성산소와 피로를 완화합니다.',
+                },
+              ]
+            : [
+                {
+                  title: '연어 포케 & 현미밥 반공기',
+                  category: '밸런스 식사',
+                  calories: 540,
+                  carbsG: 62,
+                  proteinG: 34,
+                  fatG: 14,
+                  timing: '운동 후 45분 이내',
+                  reason: '오메가-3 지방산이 관절 미세 염증을 완화하고 현미밥이 고갈된 글리코겐을 안정적으로 채웁니다.',
+                },
+                {
+                  title: '소고기 미역국 정식 (잡곡밥 2/3)',
+                  category: '든든한 한식',
+                  calories: 580,
+                  carbsG: 68,
+                  proteinG: 32,
+                  fatG: 15,
+                  timing: '운동 후 1시간 이내',
+                  reason: '땀으로 손실된 나트륨·미네랄을 자연스럽게 보충하면서 철분과 단백질을 함께 섭취할 수 있습니다.',
+                },
+                {
+                  title: '닭가슴살 베이글 샌드위치 + 바나나',
+                  category: '간편 이동식',
+                  calories: 495,
+                  carbsG: 66,
+                  proteinG: 31,
+                  fatG: 9,
+                  timing: '출근 전 / 이동 중',
+                  reason: '장거리·고강도 러닝 후 빠르게 에너지가 필요할 때 탄수화물 2.1:1 비율을 완벽히 맞춥니다.',
+                },
+              ];
+
+          return {
+            burnedCalories: burnedCalories,
+            hydrationMl: hydrationMl,
+            carbProteinRatio: carbProteinRatio,
+            targetCarbsG: targetCarbsG,
+            targetProteinG: targetProteinG,
+            mealWindowNote: mealWindowNote,
+            options: options,
+          };
+        }
+
+        function buildStretchRoutine(sorenessArea, distanceKm) {
+          if (sorenessArea === 'all') {
+            var base = [
+              STRETCH_LIBRARY.calf[0],
+              STRETCH_LIBRARY.hamstring[0],
+              STRETCH_LIBRARY.knee_itb[1],
+              STRETCH_LIBRARY.hip[0],
+            ];
+            if (distanceKm >= 8) base.push(STRETCH_LIBRARY.hip[1]);
+            return base;
+          }
+          var targeted = STRETCH_LIBRARY[sorenessArea] || STRETCH_LIBRARY.calf;
+          var pool = [
+            STRETCH_LIBRARY.calf[0],
+            STRETCH_LIBRARY.hamstring[0],
+            STRETCH_LIBRARY.hip[0],
+            STRETCH_LIBRARY.knee_itb[1],
+          ];
+          var extras = pool.filter(function (item) {
+            return !targeted.some(function (t) { return t.id === item.id; });
+          });
+          return targeted.concat(extras.slice(0, Math.max(0, 4 - targeted.length)));
+        }
+
+        function recommendMusic(avgPaceSec, genre) {
+          var clamped = Math.min(480, Math.max(220, avgPaceSec));
+          var estimatedCadenceSpm = Math.round(184 - ((clamped - 220) / 260) * 24);
+          var lowBpm = estimatedCadenceSpm - 5;
+          var highBpm = estimatedCadenceSpm + 5;
+
+          var filtered =
+            genre === 'all'
+              ? TRACK_CATALOG
+              : TRACK_CATALOG.filter(function (t) { return t.genre === genre; });
+
+          var phases = ['warmup', 'cruise', 'kick', 'cooldown'];
+          var tracks = [];
+          phases.forEach(function (phase) {
+            var matches = filtered.filter(function (t) { return t.phase === phase; });
+            if (genre === 'all') {
+              tracks = tracks.concat(matches.slice(0, phase === 'cruise' ? 3 : 2));
+            } else {
+              tracks = tracks.concat(matches);
+            }
+          });
+
+          var cadenceAdvice =
+            estimatedCadenceSpm < 168
+              ? '현재 페이스 기준 권장 케이던스는 ' + estimatedCadenceSpm + ' SPM입니다. 165~172 BPM 곡에 발걸음을 맞추면 오버스트라이드를 줄여 무릎 충격을 감소시킬 수 있습니다.'
+              : '현재 페이스 기준 권장 케이던스는 ' + estimatedCadenceSpm + ' SPM입니다. ' + lowBpm + '~' + highBpm + ' BPM의 일정한 비트를 메인 구간에 배치해 후반 페이스 저하를 방어합니다.';
+
+          return {
+            estimatedCadenceSpm: estimatedCadenceSpm,
+            targetBpmRange: lowBpm + '~' + highBpm + ' BPM',
+            cadenceAdvice: cadenceAdvice,
+            tracks: tracks,
+          };
+        }
+
+        function generateSplitsFromTotal(distanceKm, totalSec, pattern) {
+          var count = Math.max(1, Math.round(distanceKm));
+          var avg = Math.round(totalSec / Math.max(0.5, distanceKm));
+          var splits = [];
+          for (var i = 0; i < count; i++) {
+            var progress = count === 1 ? 0 : i / (count - 1) - 0.5;
+            var offset = 0;
+            if (pattern === 'even') offset = i % 2 === 0 ? -3 : 3;
+            else if (pattern === 'negative') offset = Math.round(-progress * 26);
+            else offset = Math.round(progress * 42);
+            splits.push(Math.max(150, avg + offset));
+          }
+          return splits;
+        }
+
+        /* ================================
+           4. Web Audio Utilities
+           ================================ */
+        var sharedAudioCtx = null;
+        function getAudioCtx() {
+          if (!sharedAudioCtx) {
+            var Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) sharedAudioCtx = new Ctx();
+          }
+          if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
+            sharedAudioCtx.resume().catch(function () {});
+          }
+          return sharedAudioCtx;
+        }
+
+        function playBeep() {
+          try {
+            var ctx = getAudioCtx();
+            if (!ctx) return;
+            var osc = ctx.createOscillator();
+            var gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = 660;
+            gain.gain.setValueAtTime(0.08, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.25);
+          } catch (e) {}
+        }
+
+        function playTick() {
+          try {
+            var ctx = getAudioCtx();
+            if (!ctx) return;
+            var osc = ctx.createOscillator();
+            var gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.08, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.065);
+          } catch (e) {}
+        }
+
+        /* ================================
+           5. App State
+           ================================ */
+        var state = {
+          activeTab: 'dashboard',
+          profile: loadStore(STORAGE_KEYS.profile, DEFAULT_PROFILE),
+          runs: loadStore(STORAGE_KEYS.runs, INITIAL_RUNS),
+          selectedRunId: '',
+          weeklyDone: loadStore(STORAGE_KEYS.weeklyDone, { 화: true }),
+          excludeOutliers: false,
+          stretchIdx: 0,
+          stretchSecLeft: 30,
+          stretchRunning: false,
+          stretchTimerId: null,
+          musicPaceSec: null,
+          metronomeBpm: null,
+          metronomeTimerId: null,
+          modal: null, // null | 'log' | 'profile'
+          logDraft: {
+            title: '오늘의 러닝',
+            dateISO: '2026-11-25',
+            distanceKm: 5,
+            inputMode: 'quick',
+            durationMin: 28,
+            durationSec: 30,
+            pattern: 'even',
+            customSplits: [342, 340, 345, 341, 338],
+            timeOfDay: 'night',
+            sorenessArea: 'calf',
+          },
+        };
+        state.selectedRunId = (state.runs[0] && state.runs[0].id) || '';
+
+        function getActiveRun() {
+          for (var i = 0; i < state.runs.length; i++) {
+            if (state.runs[i].id === state.selectedRunId) return state.runs[i];
+          }
+          return state.runs[0] || null;
+        }
+
+        function stopStretchTimer() {
+          if (state.stretchTimerId) {
+            window.clearInterval(state.stretchTimerId);
+            state.stretchTimerId = null;
+          }
+          state.stretchRunning = false;
+        }
+
+        function stopMetronome() {
+          if (state.metronomeTimerId) {
+            window.clearInterval(state.metronomeTimerId);
+            state.metronomeTimerId = null;
+          }
+          state.metronomeBpm = null;
+        }
+
+        function syncStretchRingDOM(totalDur) {
+          var textEl = document.getElementById('stretch-timer-text');
+          var circleEl = document.getElementById('stretch-timer-ring');
+          if (textEl) textEl.textContent = state.stretchSecLeft + 's';
+          if (circleEl) {
+            var r = 32;
+            var circ = 2 * Math.PI * r;
+            var prog = totalDur > 0 ? state.stretchSecLeft / totalDur : 0;
+            circleEl.setAttribute('stroke-dashoffset', String(circ * (1 - prog)));
+          }
+        }
+
+        function startStretchTimer() {
+          stopStretchTimer();
+          var run = getActiveRun();
+          if (!run) return;
+          var stretches = buildStretchRoutine(run.sorenessArea, run.distanceKm);
+          if (state.stretchSecLeft <= 0) {
+            state.stretchSecLeft = (stretches[state.stretchIdx] && stretches[state.stretchIdx].durationSec) || 30;
+          }
+          state.stretchRunning = true;
+          state.stretchTimerId = window.setInterval(function () {
+            var active = getActiveRun();
+            var list = active ? buildStretchRoutine(active.sorenessArea, active.distanceKm) : [];
+            var current = list[state.stretchIdx];
+            if (state.stretchSecLeft <= 1) {
+              playBeep();
+              if (active && current) {
+                var doneIds = active.completedStretchIds ? active.completedStretchIds.slice() : [];
+                if (doneIds.indexOf(current.id) === -1) {
+                  doneIds.push(current.id);
+                  active.completedStretchIds = doneIds;
+                  saveStore(STORAGE_KEYS.runs, state.runs);
+                }
+              }
+              if (state.stretchIdx < list.length - 1) {
+                state.stretchIdx += 1;
+                state.stretchSecLeft = list[state.stretchIdx].durationSec;
+                render();
+              } else {
+                state.stretchSecLeft = 0;
+                stopStretchTimer();
+                render();
+              }
+            } else {
+              state.stretchSecLeft -= 1;
+              syncStretchRingDOM(current ? current.durationSec : 30);
+            }
+          }, 1000);
+          render();
+        }
+
+        function toggleMetronome(bpm) {
+          if (state.metronomeBpm === bpm) {
+            stopMetronome();
+            render();
+            return;
+          }
+          stopMetronome();
+          state.metronomeBpm = bpm;
+          playTick();
+          var intervalMs = Math.round((60 / bpm) * 1000);
+          state.metronomeTimerId = window.setInterval(function () {
+            playTick();
+          }, intervalMs);
+          render();
+        }
+
+        /* ================================
+           6. SVG Icons (Zero external icon pkg)
+           ================================ */
+        function iconSvg(name, size) {
+          var s = size || 16;
+          var paths = {
+            plus: '<line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>',
+            user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>',
+            chart: '<line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line>',
+            activity: '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>',
+            calendar: '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line>',
+            music: '<path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle>',
+            arrowRight: '<line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline>',
+            trash: '<polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>',
+            check: '<polyline points="20 6 9 17 4 12"></polyline>',
+            play: '<polygon points="5 3 19 12 5 21 5 3"></polygon>',
+            pause: '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>',
+            reset: '<polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>',
+            next: '<polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19"></line>',
+            volume: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>',
+            utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"></path><path d="M7 2v20"></path><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"></path>',
+            download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line>',
+            x: '<line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>',
+          };
+          return (
+            '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+            (paths[name] || '') +
+            '</svg>'
+          );
+        }
+
+        /* ================================
+           7. View Renderers
+           ================================ */
+        function renderBellCurveSvg(percentile) {
+          var pts = percentile.bellCurvePoints;
+          var width = 460;
+          var height = 148;
+          var padX = 18;
+          var padY = 18;
+          var minP = pts[0].paceSec;
+          var maxP = pts[pts.length - 1].paceSec;
+          var span = Math.max(1, maxP - minP);
+
+          function toX(pace) {
+            return padX + ((pace - minP) / span) * (width - padX * 2);
+          }
+          function toY(d) {
+            return height - padY - d * (height - padY * 2);
+          }
+
+          var linePath = pts
+            .map(function (pt, idx) {
+              return (idx === 0 ? 'M ' : 'L ') + toX(pt.paceSec).toFixed(1) + ' ' + toY(pt.density).toFixed(1);
+            })
+            .join(' ');
+          var areaPath =
+            linePath +
+            ' L ' + toX(maxP).toFixed(1) + ' ' + (height - padY) +
+            ' L ' + toX(minP).toFixed(1) + ' ' + (height - padY) + ' Z';
+
+          var clampedUser = Math.min(maxP, Math.max(minP, percentile.avgPaceSec));
+          var userX = toX(clampedUser).toFixed(1);
+          var medianX = toX(percentile.cohortMedianPaceSec).toFixed(1);
+
+          return (
+            '<svg viewBox="0 0 ' + width + ' ' + height + '" style="width:100%;height:144px;overflow:visible;" role="img" aria-label="동일 연령 성별 대비 백분위 정규분포">' +
+            '<defs><linearGradient id="bellGrad" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.18"></stop>' +
+            '<stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.01"></stop>' +
+            '</linearGradient></defs>' +
+            '<path d="' + areaPath + '" fill="url(#bellGrad)"></path>' +
+            '<path d="' + linePath + '" fill="none" stroke="#94a3b8" stroke-width="1.75"></path>' +
+            '<line x1="' + medianX + '" y1="' + padY + '" x2="' + medianX + '" y2="' + (height - padY) + '" stroke="#cbd5e1" stroke-dasharray="3 3" stroke-width="1.25"></line>' +
+            '<text x="' + medianX + '" y="' + (height - 3) + '" text-anchor="middle" fill="#94a3b8" font-size="10">평균 50% (' + formatPace(percentile.cohortMedianPaceSec) + ')</text>' +
+            '<line x1="' + userX + '" y1="14" x2="' + userX + '" y2="' + (height - padY) + '" stroke="#1d4ed8" stroke-width="2"></line>' +
+            '<circle cx="' + userX + '" cy="20" r="4.5" fill="#1d4ed8"></circle>' +
+            '<text x="' + userX + '" y="10" text-anchor="middle" fill="#1d4ed8" font-size="11" font-weight="600">나 (' + formatPace(percentile.avgPaceSec) + ')</text>' +
+            '</svg>'
+          );
+        }
+
+        function renderDashboardTab(activeRun) {
+          if (!activeRun) {
+            return (
+              '<div class="card" style="text-align:center;padding:44px 20px;">' +
+              '<h2 style="font-size:18px;font-weight:700;">아직 등록된 러닝 기록이 없습니다</h2>' +
+              '<p style="margin-top:8px;font-size:14px;color:var(--text-secondary);">첫 러닝 기록을 등록하면 상위 백분위, 페이스 일관성, 회복 식사·스트레칭을 즉시 확인할 수 있습니다.</p>' +
+              '<button type="button" class="btn btn-primary" style="margin-top:20px;" data-action="open-log">' +
+              iconSvg('plus', 15) + '<span>첫 러닝 기록하기</span></button></div>'
+            );
+          }
+
+          var percentile = calculatePercentile(activeRun, state.profile);
+          var consistency = analyzePaceConsistency(activeRun.splitsSec, state.excludeOutliers);
+
+          var stripCards = state.runs
+            .map(function (r) {
+              var tot = r.splitsSec.reduce(function (a, b) { return a + b; }, 0);
+              var avg = tot / Math.max(1, r.splitsSec.length);
+              var isSel = r.id === activeRun.id;
+              return (
+                '<button type="button" class="run-chip-card ' + (isSel ? 'active' : '') + '" data-select-run="' + escapeHtml(r.id) + '">' +
+                '<div class="run-chip-top"><span class="mono">' + escapeHtml(r.dateISO) + '</span><span class="mono" style="font-weight:600;color:var(--text-primary);">' + r.distanceKm + 'km</span></div>' +
+                '<div class="run-chip-title">' + escapeHtml(r.title) + '</div>' +
+                '<div class="run-chip-sub mono">' + formatDuration(tot) + ' · 평균 ' + formatPace(avg) + '/km</div>' +
+                '</button>'
+              );
+            })
+            .join('');
+
+          var outlierBanner = '';
+          if (percentile.isGpsOutlier || percentile.isTooShort) {
+            outlierBanner =
+              '<div class="notice-amber">' +
+              (percentile.isGpsOutlier
+                ? '평균 페이스가 2\'20"/km 미만으로 감지되었습니다. GPS 오차 또는 차량 이동 기록인지 확인해주세요.'
+                : '1km 미만 기록은 통계적 유의성이 낮아 참고용 백분위만 표시됩니다.') +
+              '</div>';
+          }
+
+          var splitMin = Math.max(150, Math.min.apply(null, activeRun.splitsSec) - 25);
+          var splitMax = Math.max.apply(null, activeRun.splitsSec) + 20;
+          var barsHtml = activeRun.splitsSec
+            .map(function (pace, idx) {
+              var ratio = (pace - splitMin) / Math.max(1, splitMax - splitMin);
+              var pct = Math.min(100, Math.max(18, Math.round(ratio * 100)));
+              var isOut = consistency.outlierKmIndices.indexOf(idx + 1) !== -1;
+              var isFast = consistency.fastestKm === idx + 1;
+              var cls = isOut ? 'outlier' : isFast ? 'fastest' : '';
+              return (
+                '<div class="split-bar-col">' +
+                '<span class="split-bar-val mono">' + formatPace(pace).replace('"', '') + '</span>' +
+                '<div class="split-bar-rect ' + cls + '" style="height:' + pct + '%;"></div>' +
+                '</div>'
+              );
+            })
+            .join('');
+          var splitLabelsHtml = activeRun.splitsSec
+            .map(function (_, idx) {
+              return '<div class="split-label-item mono">' + (idx + 1) + 'k</div>';
+            })
+            .join('');
+
+          var outlierToggleBtn =
+            consistency.outlierKmIndices.length > 0
+              ? '<button type="button" class="chip-btn ' + (state.excludeOutliers ? 'active' : '') + '" data-action="toggle-outliers">' +
+                (state.excludeOutliers
+                  ? '신호 대기 구간 제외 중'
+                  : '신호 대기 추정(' + consistency.outlierKmIndices.join(',') + 'k) 제외') +
+                '</button>'
+              : '';
+
+          var historyRows = state.runs
+            .map(function (r) {
+              var tot = r.splitsSec.reduce(function (a, b) { return a + b; }, 0);
+              var avg = tot / Math.max(1, r.splitsSec.length);
+              var isSel = r.id === activeRun.id;
+              return (
+                '<tr class="selectable ' + (isSel ? 'selected' : '') + '" data-select-run="' + escapeHtml(r.id) + '">' +
+                '<td class="mono" style="font-size:12px;color:var(--text-muted);white-space:nowrap;">' + escapeHtml(r.dateISO) + '</td>' +
+                '<td style="font-weight:600;color:var(--text-primary);">' + escapeHtml(r.title) + '</td>' +
+                '<td class="text-right mono" style="white-space:nowrap;">' + r.distanceKm + ' km</td>' +
+                '<td class="text-right mono" style="white-space:nowrap;">' + formatDuration(tot) + '</td>' +
+                '<td class="text-right mono" style="font-weight:600;color:var(--text-primary);white-space:nowrap;">' + formatPace(avg) + '</td>' +
+                '<td class="text-right" style="white-space:nowrap;">' +
+                '<button type="button" class="btn-icon" data-delete-run="' + escapeHtml(r.id) + '" aria-label="기록 삭제" ' +
+                (state.runs.length <= 1 ? 'disabled' : '') + '>' + iconSvg('trash', 15) + '</button>' +
+                '</td></tr>'
+              );
+            })
+            .join('');
+
+          return (
+            '<div class="stack-24">' +
+            '<section>' +
+            '<div class="run-strip-head">' +
+            '<h2 style="font-size:14px;font-weight:600;color:var(--text-secondary);">내 러닝 기록 (' + state.runs.length + '건)</h2>' +
+            '<button type="button" class="btn-icon" style="width:auto;min-width:auto;padding:4px 8px;gap:4px;font-size:12px;font-weight:600;color:var(--accent);" data-nav="recovery">' +
+            '<span>이 러닝의 식사·스트레칭 보기</span>' + iconSvg('arrowRight', 14) + '</button>' +
+            '</div>' +
+            '<div class="run-strip">' + stripCards + '</div>' +
+            '</section>' +
+            outlierBanner +
+            '<div class="grid-2">' +
+            /* F1 Percentile Card */
+            '<section class="card">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">' +
+            '<div>' +
+            '<p style="font-size:12px;color:var(--text-muted);">' + activeRun.distanceKm + 'km 기록 기준 · ' + (state.profile.gender === 'male' ? '남성' : '여성') + ' ' + state.profile.ageGroup.replace('s', '대') + ' 코호트</p>' +
+            '<div class="metric-hero">' +
+            '<span class="metric-big mono text-accent">상위 ' + percentile.topPercentile + '%</span>' +
+            '<span class="metric-tier">' + percentile.tierLabel + '</span>' +
+            '</div></div>' +
+            '<div style="text-align:right;">' +
+            '<p style="font-size:12px;color:var(--text-muted);">동일 연령대 중위 페이스</p>' +
+            '<p class="mono" style="margin-top:2px;font-size:15px;font-weight:600;">' + formatPace(percentile.cohortMedianPaceSec) + ' / km</p>' +
+            '</div></div>' +
+            '<div style="margin-top:16px;">' + renderBellCurveSvg(percentile) + '</div>' +
+            '<div class="stat-triplet">' +
+            '<div><span class="stat-label">총 완주 시간</span><span class="stat-value mono">' + formatDuration(percentile.totalTimeSec) + '</span></div>' +
+            '<div><span class="stat-label">내 평균 페이스</span><span class="stat-value mono">' + formatPace(percentile.avgPaceSec) + '</span></div>' +
+            '<div><span class="stat-label">상위 ' + percentile.nextMilestonePercentile + '%까지</span><span class="stat-value mono text-accent">' + (percentile.topPercentile <= 1 ? '최상위 달성' : '-' + percentile.paceGapToNextSec + '초/km') + '</span></div>' +
+            '</div>' +
+            '<p style="margin-top:12px;font-size:12px;color:var(--text-secondary);">' + percentile.tierDescription + '</p>' +
+            '</section>' +
+
+            /* F2 Pace Consistency Card */
+            '<section class="card">' +
+            '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;">' +
+            '<div>' +
+            '<p style="font-size:12px;color:var(--text-muted);">km별 페이스 일관성 (변동계수 CV)</p>' +
+            '<div class="metric-hero">' +
+            '<span class="metric-big mono ' + consistency.gradeClass + '">CV ' + consistency.cvPercent + '%</span>' +
+            '<span class="metric-tier">' + consistency.gradeLabel + '</span>' +
+            '</div></div>' +
+            outlierToggleBtn +
+            '</div>' +
+            '<div class="split-bars">' + barsHtml + '</div>' +
+            '<div class="split-labels">' + splitLabelsHtml + '</div>' +
+            '<div class="stat-triplet">' +
+            '<div><span class="stat-label">스플릿 유형</span><span class="stat-value">' + consistency.splitPatternShort + '</span></div>' +
+            '<div><span class="stat-label">전반 / 후반 평균</span><span class="stat-value mono">' + formatPace(consistency.firstHalfAvgSec) + ' / ' + formatPace(consistency.secondHalfAvgSec) + '</span></div>' +
+            '<div><span class="stat-label">표준편차</span><span class="stat-value mono">±' + consistency.stdDevSec.toFixed(1) + '초/km</span></div>' +
+            '</div>' +
+            '<p style="margin-top:12px;font-size:12px;color:var(--text-secondary);">' + consistency.coachingNote + '</p>' +
+            '</section>' +
+            '</div>' +
+
+            /* Run History Table */
+            '<section class="card-flush">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border-hairline);">' +
+            '<h2 style="font-size:14px;font-weight:700;">저장된 러닝 기록 히스토리</h2>' +
+            '<button type="button" class="btn-icon" style="width:auto;min-width:auto;padding:4px 8px;gap:4px;font-size:12px;font-weight:600;color:var(--accent);" data-action="open-log">' +
+            iconSvg('plus', 14) + '<span>기록 추가</span></button>' +
+            '</div>' +
+            '<div class="table-wrap"><table><thead><tr>' +
+            '<th>날짜</th><th>세션명</th><th class="text-right">거리</th><th class="text-right">시간</th><th class="text-right">평균 페이스</th><th class="text-right">관리</th>' +
+            '</tr></thead><tbody>' + historyRows + '</tbody></table></div>' +
+            '</section>' +
+            '</div>'
+          );
+        }
+
+        function renderRecoveryTab(activeRun) {
+          if (!activeRun) return '<div class="card">먼저 러닝 기록을 추가해주세요.</div>';
+          var nutrition = recommendPostRunNutrition(activeRun, state.profile);
+          var stretches = buildStretchRoutine(activeRun.sorenessArea, activeRun.distanceKm);
+          if (state.stretchIdx >= stretches.length) state.stretchIdx = 0;
+          var activeStretch = stretches[state.stretchIdx] || stretches[0];
+          var doneIds = activeRun.completedStretchIds || [];
+          var totalDur = activeStretch ? activeStretch.durationSec : 30;
+          var r = 32;
+          var circ = 2 * Math.PI * r;
+          var offset = circ * (1 - (totalDur > 0 ? state.stretchSecLeft / totalDur : 0));
+
+          var mealHtml = nutrition.options
+            .map(function (meal) {
+              var isChosen = activeRun.selectedMealTitle === meal.title;
+              return (
+                '<div>' +
+                '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">' +
+                '<div><p style="font-size:12px;color:var(--text-muted);">' + meal.category + ' · ' + meal.timing + '</p>' +
+                '<h3 style="margin-top:2px;font-size:14px;font-weight:700;">' + meal.title + '</h3></div>' +
+                '<span class="mono" style="font-size:14px;font-weight:600;color:var(--accent);white-space:nowrap;">' + meal.calories + ' kcal</span>' +
+                '</div>' +
+                '<p style="margin-top:6px;font-size:12px;color:var(--text-secondary);">' + meal.reason + '</p>' +
+                '<div style="margin-top:10px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">' +
+                '<span class="mono" style="font-size:12px;color:var(--text-muted);">탄수화물 ' + meal.carbsG + 'g · 단백질 ' + meal.proteinG + 'g · 지방 ' + meal.fatG + 'g</span>' +
+                '<button type="button" class="btn btn-sm ' + (isChosen ? 'btn-selected-green' : 'btn-secondary') + '" data-select-meal="' + escapeHtml(meal.title) + '">' +
+                (isChosen ? iconSvg('check', 14) + '<span>오늘 식사로 기록됨</span>' : '<span>이 식사로 선택</span>') +
+                '</button></div></div>'
+              );
+            })
+            .join('');
+
+          var areas = [
+            { id: 'all', label: '전신 균형' },
+            { id: 'calf', label: '종아리' },
+            { id: 'hamstring', label: '햄스트링' },
+            { id: 'knee_itb', label: '무릎 외측' },
+            { id: 'hip', label: '고관절' },
+            { id: 'foot', label: '발바닥' },
+          ];
+
+          var areaBtns = areas
+            .map(function (a) {
+              return (
+                '<button type="button" class="chip-btn ' + (activeRun.sorenessArea === a.id ? 'active' : '') + '" data-set-soreness="' + a.id + '">' +
+                a.label + '</button>'
+              );
+            })
+            .join('');
+
+          var stepTabs = stretches
+            .map(function (st, idx) {
+              var isDone = doneIds.indexOf(st.id) !== -1;
+              var cls = state.stretchIdx === idx ? 'solid' : isDone ? 'done' : '';
+              return (
+                '<button type="button" class="chip-btn ' + cls + '" data-select-stretch="' + idx + '">' +
+                (isDone ? '✓ ' : '') + (idx + 1) + '. ' + st.targetArea.split('·')[0].trim() +
+                '</button>'
+              );
+            })
+            .join('');
+
+          var postureHtml = activeStretch.postureSteps
+            .map(function (step, i) {
+              return '<li style="margin-bottom:6px;">' + (i + 1) + '. ' + step + '</li>';
+            })
+            .join('');
+
+          return (
+            '<div class="stack-24">' +
+            '<div class="card" style="padding:14px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">' +
+            '<div style="font-size:12px;color:var(--text-secondary);">선택된 러닝: <strong style="color:var(--text-primary);">' + escapeHtml(activeRun.title) + '</strong> · <span class="mono">' + activeRun.distanceKm + 'km</span> · ' + escapeHtml(activeRun.dateISO) + '</div>' +
+            '<div style="display:flex;align-items:center;gap:8px;font-size:12px;">' +
+            '<span style="color:var(--text-muted);">시간대 조정:</span>' +
+            '<select class="select" style="width:auto;min-height:36px;padding:4px 10px;font-size:12px;" data-change-tod>' +
+            '<option value="morning" ' + (activeRun.timeOfDay === 'morning' ? 'selected' : '') + '>아침 러닝</option>' +
+            '<option value="afternoon" ' + (activeRun.timeOfDay === 'afternoon' ? 'selected' : '') + '>점심·오후</option>' +
+            '<option value="night" ' + (activeRun.timeOfDay === 'night' ? 'selected' : '') + '>저녁·야간</option>' +
+            '</select></div></div>' +
+
+            '<div class="grid-2">' +
+            /* Nutrition */
+            '<section class="card">' +
+            '<div class="card-header">' +
+            '<div><p style="font-size:12px;color:var(--text-muted);">영양 회복 처방 · ' + nutrition.carbProteinRatio + '</p>' +
+            '<h2 style="margin-top:4px;display:flex;align-items:center;gap:8px;font-size:18px;font-weight:700;">' +
+            '<span class="text-accent">' + iconSvg('utensils', 16) + '</span><span>러닝 후 맞춤 식사 추천</span></h2></div>' +
+            '<div style="text-align:right;"><p class="mono" style="font-size:16px;font-weight:700;">' + nutrition.burnedCalories + ' kcal</p>' +
+            '<p class="mono" style="font-size:12px;color:var(--text-muted);">권장 수분 ' + nutrition.hydrationMl + ' ml</p></div>' +
+            '</div>' +
+            '<p style="margin-top:12px;font-size:12px;color:var(--text-secondary);">목표 단백질 <strong class="mono">' + nutrition.targetProteinG + 'g</strong> · 목표 탄수화물 <strong class="mono">' + nutrition.targetCarbsG + 'g</strong></p>' +
+            '<p style="margin-top:6px;font-size:12px;color:var(--text-secondary);">' + nutrition.mealWindowNote + '</p>' +
+            '<div class="divide-list" style="margin-top:14px;">' + mealHtml + '</div>' +
+            '</section>' +
+
+            /* Stretching */
+            '<section class="card">' +
+            '<div class="card-header" style="align-items:center;">' +
+            '<div><p style="font-size:12px;color:var(--text-muted);">부위별 회복 루틴 · 완료 ' + doneIds.length + '/' + stretches.length + '동작</p>' +
+            '<h2 style="margin-top:4px;display:flex;align-items:center;gap:8px;font-size:18px;font-weight:700;">' +
+            '<span class="text-accent">' + iconSvg('activity', 16) + '</span><span>스트레칭 가이드 & 타이머</span></h2></div>' +
+            '<div style="position:relative;width:76px;height:76px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' +
+            '<svg width="76" height="76" viewBox="0 0 80 80" style="transform:rotate(-90deg);">' +
+            '<circle cx="40" cy="40" r="' + r + '" fill="none" stroke="#e2e8f0" stroke-width="5"></circle>' +
+            '<circle id="stretch-timer-ring" cx="40" cy="40" r="' + r + '" fill="none" stroke="#1d4ed8" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + circ + '" stroke-dashoffset="' + offset + '" style="transition:stroke-dashoffset 250ms linear;"></circle>' +
+            '</svg>' +
+            '<span id="stretch-timer-text" class="mono" style="position:absolute;font-size:14px;font-weight:700;">' + state.stretchSecLeft + 's</span>' +
+            '</div></div>' +
+
+            '<div style="margin-top:16px;"><p style="font-size:12px;font-weight:600;color:var(--text-secondary);">오늘 가장 뻐근한 부위</p>' +
+            '<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">' + areaBtns + '</div></div>' +
+
+            '<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border-subtle);display:flex;flex-wrap:wrap;gap:6px;">' + stepTabs + '</div>' +
+
+            '<div style="margin-top:16px;">' +
+            '<h3 style="font-size:16px;font-weight:700;">' + activeStretch.name + '</h3>' +
+            '<p style="margin-top:2px;font-size:12px;color:var(--text-muted);">타겟: ' + activeStretch.targetArea + ' · 권장 ' + activeStretch.durationSec + '초 유지</p>' +
+            '<ol style="margin:12px 0 0 0;padding-left:18px;font-size:14px;color:var(--text-secondary);">' + postureHtml + '</ol>' +
+            '<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-subtle);font-size:12px;display:flex;flex-direction:column;gap:6px;">' +
+            '<p><strong>호흡법:</strong> ' + activeStretch.breathingCue + '</p>' +
+            '<p class="text-warning"><strong>금지 동작:</strong> ' + activeStretch.avoidCue + '</p>' +
+            '<p style="color:var(--text-muted);">* 찌르는 듯한 급성 관절 통증이 느껴지면 즉시 중단하고 냉찜질하세요.</p>' +
+            '</div>' +
+            '<div style="margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;">' +
+            '<button type="button" class="btn btn-primary" data-stretch-action="toggle">' +
+            (state.stretchRunning ? iconSvg('pause', 15) + '<span>일시 정지</span>' : iconSvg('play', 15) + '<span>타이머 시작</span>') +
+            '</button>' +
+            '<button type="button" class="btn btn-secondary" data-stretch-action="reset">' + iconSvg('reset', 14) + '<span>초기화</span></button>' +
+            '<button type="button" class="btn btn-secondary" data-stretch-action="next">' + iconSvg('next', 14) + '<span>다음 동작</span></button>' +
+            '</div></div></section></div></div>'
+          );
+        }
+
+        function renderWeeklyTab() {
+          var plan = recommendWeeklyFrequency(state.profile.experience, state.profile.goal);
+          var runDays = plan.schedule.filter(function (d) { return d.category.indexOf('run_') === 0; });
+          var doneCount = runDays.filter(function (d) { return !!state.weeklyDone[d.day]; }).length;
+
+          var daysHtml = plan.schedule
+            .map(function (item) {
+              var checked = !!state.weeklyDone[item.day];
+              var isRun = item.category.indexOf('run_') === 0;
+              var isQuality = item.category === 'run_quality' || item.category === 'run_long';
+              var tileCls = checked ? 'checked' : isQuality ? 'run-quality' : isRun ? 'run-easy' : '';
+              var titleCls = checked ? 'text-optimal' : isQuality ? 'text-accent' : isRun ? '' : 'color:var(--text-muted);';
+              return (
+                '<button type="button" class="day-tile ' + tileCls + '" data-toggle-day="' + item.day + '">' +
+                '<div>' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+                '<span style="font-size:12px;font-weight:700;">' + item.day + '요일</span>' +
+                '<span class="checkbox-box ' + (checked ? 'checked' : '') + '">' + (checked ? iconSvg('check', 13) : '') + '</span>' +
+                '</div>' +
+                '<p class="' + (checked ? 'text-optimal' : isQuality ? 'text-accent' : '') + '" style="margin-top:10px;font-size:14px;font-weight:700;' + (!isRun && !checked ? 'color:var(--text-muted);' : '') + '">' + item.sessionType + '</p>' +
+                '</div>' +
+                '<div style="margin-top:12px;">' +
+                '<p class="mono" style="font-size:12px;font-weight:600;color:var(--text-secondary);">' + item.durationLabel + '</p>' +
+                '<p style="margin-top:2px;font-size:11px;color:var(--text-muted);">' + item.note + '</p>' +
+                '</div></button>'
+              );
+            })
+            .join('');
+
+          return (
+            '<div class="stack-24">' +
+            '<section class="card">' +
+            '<div class="card-header" style="flex-wrap:wrap;align-items:center;">' +
+            '<div><p style="font-size:12px;color:var(--text-muted);">맞춤 빈도 처방 · ' + plan.zoneSplitLabel + '</p>' +
+            '<h2 style="margin-top:4px;display:flex;align-items:center;gap:8px;font-size:20px;font-weight:700;">' +
+            '<span class="text-accent">' + iconSvg('calendar', 18) + '</span><span>내 최적 러닝 빈도: ' + plan.weeklyRangeLabel + '</span></h2></div>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+            '<select class="select" style="width:auto;" data-weekly-exp>' +
+            '<option value="beginner" ' + (state.profile.experience === 'beginner' ? 'selected' : '') + '>입문 (0~3개월)</option>' +
+            '<option value="intermediate" ' + (state.profile.experience === 'intermediate' ? 'selected' : '') + '>중급 (3~12개월)</option>' +
+            '<option value="advanced" ' + (state.profile.experience === 'advanced' ? 'selected' : '') + '>숙련 (1년 이상)</option>' +
+            '</select>' +
+            '<select class="select" style="width:auto;" data-weekly-goal>' +
+            '<option value="fat_loss" ' + (state.profile.goal === 'fat_loss' ? 'selected' : '') + '>체지방 감량</option>' +
+            '<option value="health" ' + (state.profile.goal === 'health' ? 'selected' : '') + '>건강 · 체력 유지</option>' +
+            '<option value="pace_pr" ' + (state.profile.goal === 'pace_pr' ? 'selected' : '') + '>기록 단축</option>' +
+            '<option value="stress_relief" ' + (state.profile.goal === 'stress_relief' ? 'selected' : '') + '>스트레스 해소</option>' +
+            '</select></div></div>' +
+
+            '<div class="grid-3" style="margin-top:16px;">' +
+            '<div><span class="stat-label" style="font-size:12px;">이번 주 러닝 달성</span><p class="mono text-accent" style="margin-top:4px;font-size:24px;font-weight:700;">' + doneCount + ' / ' + runDays.length + '회</p></div>' +
+            '<div><span class="stat-label" style="font-size:12px;">강도 배분 원칙</span><p style="margin-top:6px;font-size:14px;font-weight:600;">' + plan.zoneSplitLabel + '</p></div>' +
+            '<div><span class="stat-label" style="font-size:12px;">주간 거리 안전 증량 한도</span><p class="mono" style="margin-top:6px;font-size:14px;font-weight:600;">전주 대비 최대 +' + plan.maxWeeklyIncreasePercent + '% 이내</p></div>' +
+            '</div>' +
+            '<p style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border-subtle);font-size:14px;color:var(--text-secondary);">' + plan.rationale + '</p>' +
+            '</section>' +
+
+            '<section class="card">' +
+            '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px;">' +
+            '<h3 style="font-size:16px;font-weight:700;">이번 주 실행 스케줄 (완료한 요일을 클릭해 체크)</h3>' +
+            '<span style="font-size:12px;color:var(--text-muted);">연속 러닝 방지 설계 적용</span>' +
+            '</div>' +
+            '<div class="grid-7">' + daysHtml + '</div>' +
+            '</section></div>'
+          );
+        }
+
+        function renderMusicTab(activeRun) {
+          var defaultPace = 345;
+          if (activeRun) {
+            defaultPace = Math.round(
+              activeRun.splitsSec.reduce(function (a, b) { return a + b; }, 0) /
+                Math.max(1, activeRun.splitsSec.length)
+            );
+          }
+          var targetPace = state.musicPaceSec !== null ? state.musicPaceSec : defaultPace;
+          var music = recommendMusic(targetPace, state.profile.preferredGenre);
+          var isMainPlaying = state.metronomeBpm === music.estimatedCadenceSpm;
+
+          var genres = [
+            { id: 'all', label: '전체 장르' },
+            { id: 'kpop', label: 'K-Pop' },
+            { id: 'pop', label: 'Pop' },
+            { id: 'hiphop', label: 'Hip-Hop' },
+            { id: 'electronic', label: 'Electronic' },
+          ];
+          var genreBtns = genres
+            .map(function (g) {
+              return (
+                '<button type="button" class="seg-btn ' + (state.profile.preferredGenre === g.id ? 'active' : '') + '" data-set-genre="' + g.id + '">' +
+                g.label + '</button>'
+              );
+            })
+            .join('');
+
+          var trackRows = music.tracks
+            .map(function (t) {
+              var playing = state.metronomeBpm === t.bpm;
+              return (
+                '<tr>' +
+                '<td style="font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap;">' + t.phaseLabel + '</td>' +
+                '<td><div style="font-weight:600;color:var(--text-primary);">' + escapeHtml(t.title) + '</div>' +
+                '<div style="font-size:12px;color:var(--text-muted);">' + escapeHtml(t.artist) + (t.matchNote ? ' · ' + t.matchNote : '') + '</div></td>' +
+                '<td style="font-size:12px;text-transform:uppercase;color:var(--text-muted);white-space:nowrap;">' + t.genre + '</td>' +
+                '<td class="text-right mono" style="font-weight:700;color:var(--text-primary);white-space:nowrap;">' + t.bpm + '</td>' +
+                '<td class="text-right mono" style="font-size:12px;color:var(--text-muted);white-space:nowrap;">' + t.duration + '</td>' +
+                '<td class="text-right" style="white-space:nowrap;">' +
+                '<button type="button" class="btn btn-sm ' + (playing ? 'btn-dark' : 'btn-secondary') + '" data-play-bpm="' + t.bpm + '">' +
+                (playing ? iconSvg('pause', 13) + '<span>정지</span>' : iconSvg('play', 13) + '<span>' + t.bpm + ' BPM</span>') +
+                '</button></td></tr>'
+              );
+            })
+            .join('');
+
+          return (
+            '<div class="stack-24">' +
+            '<section class="card">' +
+            '<div class="card-header" style="flex-wrap:wrap;align-items:center;">' +
+            '<div><p class="mono" style="font-size:12px;color:var(--text-muted);">케이던스 동기화 · 목표 페이스 ' + formatPace(targetPace) + '/km 기준</p>' +
+            '<div style="margin-top:4px;display:flex;flex-wrap:wrap;align-items:baseline;gap:12px;">' +
+            '<h2 style="display:flex;align-items:center;gap:8px;font-size:20px;font-weight:700;">' +
+            '<span class="text-accent">' + iconSvg('music', 18) + '</span><span>권장 케이던스 ' + music.estimatedCadenceSpm + ' SPM</span></h2>' +
+            '<span class="mono text-accent" style="font-size:14px;font-weight:600;">타겟 ' + music.targetBpmRange + '</span>' +
+            '</div></div>' +
+            '<button type="button" class="btn ' + (isMainPlaying ? 'btn-dark' : 'btn-primary') + '" data-play-bpm="' + music.estimatedCadenceSpm + '">' +
+            (isMainPlaying ? iconSvg('pause', 15) + '<span>리듬 정지 (' + music.estimatedCadenceSpm + ' BPM)</span>' : iconSvg('volume', 15) + '<span>' + music.estimatedCadenceSpm + ' BPM 발걸음 박자 듣기</span>') +
+            '</button></div>' +
+
+            '<div class="grid-2" style="margin-top:16px;align-items:center;">' +
+            '<div><div style="display:flex;justify-content:space-between;font-size:12px;">' +
+            '<span style="font-weight:500;color:var(--text-secondary);">다음 러닝 목표 페이스 조정 (음악 템포 실시간 반영)</span>' +
+            '<span id="music-pace-label" class="mono" style="font-weight:600;">' + formatPace(targetPace) + ' / km</span>' +
+            '</div>' +
+            '<input id="music-pace-slider" type="range" min="220" max="480" step="5" value="' + targetPace + '" style="width:100%;margin-top:8px;" aria-label="목표 페이스 조정" />' +
+            '</div>' +
+            '<div style="display:flex;justify-content:flex-end;"><div class="seg-group">' + genreBtns + '</div></div>' +
+            '</div>' +
+            '<p style="margin-top:12px;font-size:12px;color:var(--text-secondary);">' + music.cadenceAdvice + '</p>' +
+            '</section>' +
+
+            '<section class="card-flush">' +
+            '<div style="padding:16px 20px;border-bottom:1px solid var(--border-hairline);">' +
+            '<h3 style="font-size:16px;font-weight:700;">워밍업 → 메인 러닝 → 스퍼트 → 쿨다운 추천 플레이리스트</h3>' +
+            '<p style="margin-top:2px;font-size:12px;color:var(--text-muted);">각 곡의 박자 미리듣기 버튼을 누르면 해당 BPM 템포를 소리로 바로 확인할 수 있습니다.</p>' +
+            '</div>' +
+            '<div class="table-wrap"><table><thead><tr>' +
+            '<th>구간</th><th>곡명 · 아티스트</th><th>장르</th><th class="text-right">BPM</th><th class="text-right">시간</th><th class="text-right">박자 미리듣기</th>' +
+            '</tr></thead><tbody>' + trackRows + '</tbody></table></div>' +
+            '</section></div>'
+          );
+        }
+
+        function renderModals() {
+          if (state.modal === 'log') {
+            var d = state.logDraft;
+            var distOpts = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 21]
+              .map(function (km) {
+                return '<option value="' + km + '" ' + (d.distanceKm === km ? 'selected' : '') + '>' + km + ' km</option>';
+              })
+              .join('');
+
+            var splitsEditor = '';
+            if (d.inputMode === 'quick') {
+              splitsEditor =
+                '<div class="grid-2" style="gap:14px;">' +
+                '<div><label class="field-label">총 완주 시간 (분 : 초)</label>' +
+                '<div style="display:flex;align-items:center;gap:8px;">' +
+                '<input id="log-min" class="input mono" type="number" min="3" max="300" value="' + d.durationMin + '" />' +
+                '<span style="color:var(--text-muted);">:</span>' +
+                '<input id="log-sec" class="input mono" type="number" min="0" max="59" value="' + d.durationSec + '" />' +
+                '</div></div>' +
+                '<div><label class="field-label">체감 페이스 흐름</label>' +
+                '<select id="log-pattern" class="select">' +
+                '<option value="even" ' + (d.pattern === 'even' ? 'selected' : '') + '>일정하게 유지 (이븐)</option>' +
+                '<option value="negative" ' + (d.pattern === 'negative' ? 'selected' : '') + '>후반에 빨라짐 (네거티브)</option>' +
+                '<option value="positive" ' + (d.pattern === 'positive' ? 'selected' : '') + '>후반에 체력 저하 (포지티브)</option>' +
+                '</select></div></div>';
+            } else {
+              splitsEditor =
+                '<div class="grid-2" style="gap:10px;">' +
+                d.customSplits
+                  .slice(0, d.distanceKm)
+                  .map(function (p, idx) {
+                    return (
+                      '<div style="display:flex;align-items:center;gap:10px;border:1px solid var(--border-hairline);border-radius:8px;padding:8px 12px;">' +
+                      '<span class="mono" style="font-size:12px;font-weight:600;color:var(--text-secondary);">' + (idx + 1) + 'km</span>' +
+                      '<input type="range" min="200" max="540" step="5" value="' + p + '" data-log-split="' + idx + '" style="flex:1;" />' +
+                      '<span id="log-split-val-' + idx + '" class="mono" style="width:48px;text-align:right;font-size:12px;font-weight:600;">' + formatPace(p) + '</span>' +
+                      '</div>'
+                    );
+                  })
+                  .join('') +
+                '</div>';
+            }
+
+            return (
+              '<div class="modal-backdrop" data-close-modal>' +
+              '<div class="modal-panel" role="dialog" aria-modal="true" aria-label="새 러닝 기록 등록">' +
+              '<div class="modal-head"><h2 style="font-size:16px;font-weight:700;">새 러닝 기록 등록</h2>' +
+              '<button type="button" class="btn-icon" data-action="close-modal" aria-label="닫기">' + iconSvg('x', 18) + '</button></div>' +
+              '<form id="log-run-form" class="modal-body">' +
+              '<div class="grid-2" style="gap:14px;">' +
+              '<div><label class="field-label">러닝 메모 / 코스명</label><input id="log-title" class="input" type="text" value="' + escapeHtml(d.title) + '" /></div>' +
+              '<div><label class="field-label">러닝 날짜</label><input id="log-date" class="input mono" type="date" value="' + escapeHtml(d.dateISO) + '" /></div>' +
+              '</div>' +
+              '<div class="grid-3" style="gap:12px;">' +
+              '<div><label class="field-label">거리 (km)</label><select id="log-dist" class="select mono">' + distOpts + '</select></div>' +
+              '<div><label class="field-label">러닝 시간대</label><select id="log-tod" class="select">' +
+              '<option value="morning" ' + (d.timeOfDay === 'morning' ? 'selected' : '') + '>아침 러닝</option>' +
+              '<option value="afternoon" ' + (d.timeOfDay === 'afternoon' ? 'selected' : '') + '>점심·오후</option>' +
+              '<option value="night" ' + (d.timeOfDay === 'night' ? 'selected' : '') + '>저녁·야간</option>' +
+              '</select></div>' +
+              '<div><label class="field-label">집중 케어 부위</label><select id="log-sore" class="select">' +
+              '<option value="all" ' + (d.sorenessArea === 'all' ? 'selected' : '') + '>전신 균형</option>' +
+              '<option value="calf" ' + (d.sorenessArea === 'calf' ? 'selected' : '') + '>종아리·아킬레스</option>' +
+              '<option value="hamstring" ' + (d.sorenessArea === 'hamstring' ? 'selected' : '') + '>햄스트링</option>' +
+              '<option value="knee_itb" ' + (d.sorenessArea === 'knee_itb' ? 'selected' : '') + '>무릎 외측·장경인대</option>' +
+              '<option value="hip" ' + (d.sorenessArea === 'hip' ? 'selected' : '') + '>고관절·골반</option>' +
+              '<option value="foot" ' + (d.sorenessArea === 'foot' ? 'selected' : '') + '>발바닥 아치</option>' +
+              '</select></div></div>' +
+              '<div style="padding-top:14px;border-top:1px solid var(--border-hairline);">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;">' +
+              '<span style="font-size:12px;font-weight:600;color:var(--text-secondary);">기록 입력 방식</span>' +
+              '<div class="seg-group">' +
+              '<button type="button" class="seg-btn ' + (d.inputMode === 'quick' ? 'active' : '') + '" data-log-mode="quick">총 시간 간편 입력</button>' +
+              '<button type="button" class="seg-btn ' + (d.inputMode === 'splits' ? 'active' : '') + '" data-log-mode="splits">km별 스플릿 직접 입력</button>' +
+              '</div></div>' + splitsEditor + '</div>' +
+              '<div class="modal-foot">' +
+              '<button type="button" class="btn btn-secondary" data-action="close-modal">취소</button>' +
+              '<button type="submit" class="btn btn-primary">저장 및 분석하기</button>' +
+              '</div></form></div></div>'
+            );
+          }
+
+          if (state.modal === 'profile') {
+            var p = state.profile;
+            return (
+              '<div class="modal-backdrop" data-close-modal>' +
+              '<div class="modal-panel" role="dialog" aria-modal="true" aria-label="내 러너 프로필 설정">' +
+              '<div class="modal-head"><h2 style="font-size:16px;font-weight:700;">내 러너 프로필 설정</h2>' +
+              '<button type="button" class="btn-icon" data-action="close-modal" aria-label="닫기">' + iconSvg('x', 18) + '</button></div>' +
+              '<form id="profile-form" class="modal-body">' +
+              '<div class="grid-2" style="gap:14px;">' +
+              '<div><label class="field-label">닉네임</label><input id="prof-name" class="input" type="text" value="' + escapeHtml(p.name) + '" /></div>' +
+              '<div><label class="field-label">체중 (kg · 칼로리 기준)</label><input id="prof-weight" class="input mono" type="number" min="35" max="150" value="' + p.weightKg + '" /></div>' +
+              '</div>' +
+              '<div class="grid-2" style="gap:14px;">' +
+              '<div><label class="field-label">성별 (백분위 기준)</label><select id="prof-gender" class="select">' +
+              '<option value="male" ' + (p.gender === 'male' ? 'selected' : '') + '>남성</option>' +
+              '<option value="female" ' + (p.gender === 'female' ? 'selected' : '') + '>여성</option>' +
+              '</select></div>' +
+              '<div><label class="field-label">연령대 (백분위 기준)</label><select id="prof-age" class="select">' +
+              '<option value="20s" ' + (p.ageGroup === '20s' ? 'selected' : '') + '>20대</option>' +
+              '<option value="30s" ' + (p.ageGroup === '30s' ? 'selected' : '') + '>30대</option>' +
+              '<option value="40s" ' + (p.ageGroup === '40s' ? 'selected' : '') + '>40대</option>' +
+              '<option value="50s" ' + (p.ageGroup === '50s' ? 'selected' : '') + '>50대+</option>' +
+              '</select></div></div>' +
+              '<div class="grid-2" style="gap:14px;">' +
+              '<div><label class="field-label">러닝 경력</label><select id="prof-exp" class="select">' +
+              '<option value="beginner" ' + (p.experience === 'beginner' ? 'selected' : '') + '>입문 (0~3개월)</option>' +
+              '<option value="intermediate" ' + (p.experience === 'intermediate' ? 'selected' : '') + '>중급 (3~12개월)</option>' +
+              '<option value="advanced" ' + (p.experience === 'advanced' ? 'selected' : '') + '>숙련 (1년 이상)</option>' +
+              '</select></div>' +
+              '<div><label class="field-label">주된 러닝 목표</label><select id="prof-goal" class="select">' +
+              '<option value="fat_loss" ' + (p.goal === 'fat_loss' ? 'selected' : '') + '>체지방 감량</option>' +
+              '<option value="health" ' + (p.goal === 'health' ? 'selected' : '') + '>건강 · 체력 유지</option>' +
+              '<option value="pace_pr" ' + (p.goal === 'pace_pr' ? 'selected' : '') + '>기록 단축</option>' +
+              '<option value="stress_relief" ' + (p.goal === 'stress_relief' ? 'selected' : '') + '>스트레스 해소</option>' +
+              '</select></div></div>' +
+              '<div><label class="field-label">선호 러닝 음악 장르</label><select id="prof-genre" class="select">' +
+              '<option value="all" ' + (p.preferredGenre === 'all' ? 'selected' : '') + '>전체 장르 믹스</option>' +
+              '<option value="kpop" ' + (p.preferredGenre === 'kpop' ? 'selected' : '') + '>K-Pop</option>' +
+              '<option value="pop" ' + (p.preferredGenre === 'pop' ? 'selected' : '') + '>Pop</option>' +
+              '<option value="hiphop" ' + (p.preferredGenre === 'hiphop' ? 'selected' : '') + '>Hip-Hop</option>' +
+              '<option value="electronic" ' + (p.preferredGenre === 'electronic' ? 'selected' : '') + '>Electronic</option>' +
+              '</select></div>' +
+              '<div class="modal-foot">' +
+              '<button type="button" class="btn btn-secondary" data-action="close-modal">취소</button>' +
+              '<button type="submit" class="btn btn-primary">저장하기</button>' +
+              '</div></form></div></div>'
+            );
+          }
+          return '';
+        }
+
+        var cachedDownloadUrl = '';
+        function getCleanHtmlUrl() {
+          if (cachedDownloadUrl) return cachedDownloadUrl;
+          var styleEl = document.getElementById('pacespec-style');
+          var scriptEl = document.getElementById('pacespec-script');
+          var styleText = styleEl ? styleEl.textContent : '';
+          var scriptText = scriptEl ? scriptEl.textContent : '';
+          var doc =
+            '<!doctype html>\n' +
+            '<html lang="ko">\n' +
+            '  <head>\n' +
+            '    <meta charset="UTF-8" />\n' +
+            '    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n' +
+            '    <title>PaceSpec — 러닝 분석·회복 코치 앱</title>\n' +
+            '    <meta name="description" content="러닝 기록 상위 백분위 분석, 페이스 일관성 진단, 주간 최적 빈도 설계, 러닝 후 식사·스트레칭 가이드, BPM 맞춤 음악 추천 앱" />\n' +
+            '    <meta property="og:title" content="PaceSpec — 러닝 분석·회복 코치 앱" />\n' +
+            '    <meta property="og:description" content="러닝 기록 상위 백분위 분석, 페이스 일관성 진단, 주간 최적 빈도 설계, 러닝 후 식사·스트레칭 가이드, BPM 맞춤 음악 추천 앱" />\n' +
+            '    <meta property="og:type" content="website" />\n' +
+            '    <link rel="preconnect" href="https://fonts.googleapis.com" />\n' +
+            '    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />\n' +
+            '    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />\n' +
+            '    <style id="pacespec-style">' + styleText + '</style>\n' +
+            '  </head>\n' +
+            '  <body>\n' +
+            '    <div id="app"></div>\n' +
+            '    <script id="pacespec-script">' + scriptText + '</' + 'script>\n' +
+            '  </body>\n' +
+            '</html>\n';
+          try {
+            var blob = new Blob([doc], { type: 'text/html;charset=utf-8' });
+            cachedDownloadUrl = URL.createObjectURL(blob);
+          } catch (err) {
+            cachedDownloadUrl = '#';
+          }
+          return cachedDownloadUrl;
+        }
+
+        function render() {
+          var activeRun = getActiveRun();
+          var navItems = [
+            { id: 'dashboard', label: '오늘의 분석', icon: 'chart' },
+            { id: 'recovery', label: '리커버리', icon: 'activity' },
+            { id: 'weekly', label: '주간 플랜', icon: 'calendar' },
+            { id: 'music', label: '러닝 뮤직', icon: 'music' },
+          ];
+
+          var desktopNav = navItems
+            .map(function (item) {
+              return (
+                '<button type="button" class="desktop-nav-btn ' + (state.activeTab === item.id ? 'active' : '') + '" data-nav="' + item.id + '">' +
+                item.label + '</button>'
+              );
+            })
+            .join('');
+
+          var mobileNav = navItems
+            .map(function (item) {
+              return (
+                '<button type="button" class="mobile-nav-btn ' + (state.activeTab === item.id ? 'active' : '') + '" data-nav="' + item.id + '">' +
+                iconSvg(item.icon, 20) + '<span>' + item.label + '</span></button>'
+              );
+            })
+            .join('');
+
+          var titles = {
+            dashboard: '러닝 퍼포먼스 분석',
+            recovery: '러닝 후 맞춤 식사 · 스트레칭',
+            weekly: '주간 최적 러닝 빈도 플래너',
+            music: '케이던스 BPM 러닝 플레이리스트',
+          };
+
+          var bodyContent = '';
+          if (state.activeTab === 'dashboard') bodyContent = renderDashboardTab(activeRun);
+          else if (state.activeTab === 'recovery') bodyContent = renderRecoveryTab(activeRun);
+          else if (state.activeTab === 'weekly') bodyContent = renderWeeklyTab();
+          else if (state.activeTab === 'music') bodyContent = renderMusicTab(activeRun);
+
+          var p = state.profile;
+          var downloadHref = getCleanHtmlUrl();
+          var html =
+            '<div class="app-shell">' +
+            '<header class="topbar"><div class="topbar-inner">' +
+            '<button type="button" class="brand" data-nav="dashboard">PaceSpec</button>' +
+            '<nav class="desktop-nav" aria-label="주요 기능 탭">' + desktopNav + '</nav>' +
+            '<button type="button" class="btn btn-primary btn-sm" data-action="open-log">' + iconSvg('plus', 14) + '<span>러닝 기록</span></button>' +
+            '</div></header>' +
+
+            '<main class="main-wrap">' +
+            '<div class="sub-header">' +
+            '<div><h1 class="page-title">' + titles[state.activeTab] + '</h1>' +
+            '<p class="meta-line">' + escapeHtml(p.name) + ' · ' + p.ageGroup.replace('s', '대') + ' ' + (p.gender === 'male' ? '남성' : '여성') + ' · ' + p.weightKg + 'kg · ' + EXP_LABELS[p.experience] + ' · ' + GOAL_LABELS[p.goal] + '</p></div>' +
+            '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
+            '<a href="' + downloadHref + '" download="index.html" class="btn btn-secondary" style="text-decoration:none;">' + iconSvg('download', 14) + '<span>index.html 다운로드</span></a>' +
+            '<button type="button" class="btn btn-secondary" data-action="open-profile">' + iconSvg('user', 14) + '<span>내 프로필 설정</span></button>' +
+            '</div>' +
+            '</div>' +
+            bodyContent +
+            '</main>' +
+
+            '<nav class="mobile-bottom-nav" aria-label="모바일 하단 내비게이션">' + mobileNav + '</nav>' +
+            renderModals() +
+            '</div>';
+
+          document.getElementById('app').innerHTML = html;
+        }
+
+        /* ================================
+           8. Event Delegation (Zero Dead Clicks)
+           ================================ */
+        var root = document.getElementById('app');
+
+        root.addEventListener('click', function (e) {
+          var target = e.target;
+
+          var deleteBtn = target.closest('[data-delete-run]');
+          if (deleteBtn) {
+            e.stopPropagation();
+            if (state.runs.length <= 1) return;
+            var delId = deleteBtn.getAttribute('data-delete-run');
+            state.runs = state.runs.filter(function (r) { return r.id !== delId; });
+            if (state.selectedRunId === delId) {
+              state.selectedRunId = (state.runs[0] && state.runs[0].id) || '';
+            }
+            saveStore(STORAGE_KEYS.runs, state.runs);
+            render();
+            return;
+          }
+
+          var navEl = target.closest('[data-nav]');
+          if (navEl) {
+            var nextTab = navEl.getAttribute('data-nav');
+            if (nextTab !== state.activeTab) {
+              stopStretchTimer();
+              state.activeTab = nextTab;
+              render();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            return;
+          }
+
+          var selRun = target.closest('[data-select-run]');
+          if (selRun) {
+            state.selectedRunId = selRun.getAttribute('data-select-run');
+            stopStretchTimer();
+            state.stretchIdx = 0;
+            state.stretchSecLeft = 30;
+            state.musicPaceSec = null;
+            render();
+            return;
+          }
+
+          var actionEl = target.closest('[data-action]');
+          if (actionEl) {
+            var act = actionEl.getAttribute('data-action');
+            if (act === 'open-log') {
+              state.modal = 'log';
+              render();
+            } else if (act === 'open-profile') {
+              state.modal = 'profile';
+              render();
+            } else if (act === 'close-modal') {
+              state.modal = null;
+              render();
+            } else if (act === 'toggle-outliers') {
+              state.excludeOutliers = !state.excludeOutliers;
+              render();
+            }
+            return;
+          }
+
+          if (target.hasAttribute('data-close-modal')) {
+            state.modal = null;
+            render();
+            return;
+          }
+
+          var mealBtn = target.closest('[data-select-meal]');
+          if (mealBtn) {
+            var mealTitle = mealBtn.getAttribute('data-select-meal');
+            var active = getActiveRun();
+            if (active) {
+              active.selectedMealTitle = active.selectedMealTitle === mealTitle ? '' : mealTitle;
+              saveStore(STORAGE_KEYS.runs, state.runs);
+              render();
+            }
+            return;
+          }
+
+          var soreBtn = target.closest('[data-set-soreness]');
+          if (soreBtn) {
+            var area = soreBtn.getAttribute('data-set-soreness');
+            var activeRun = getActiveRun();
+            if (activeRun) {
+              activeRun.sorenessArea = area;
+              stopStretchTimer();
+              state.stretchIdx = 0;
+              var list = buildStretchRoutine(area, activeRun.distanceKm);
+              state.stretchSecLeft = (list[0] && list[0].durationSec) || 30;
+              saveStore(STORAGE_KEYS.runs, state.runs);
+              render();
+            }
+            return;
+          }
+
+          var stretchTab = target.closest('[data-select-stretch]');
+          if (stretchTab) {
+            var idx = Number(stretchTab.getAttribute('data-select-stretch'));
+            var run = getActiveRun();
+            var list = run ? buildStretchRoutine(run.sorenessArea, run.distanceKm) : [];
+            stopStretchTimer();
+            state.stretchIdx = idx;
+            state.stretchSecLeft = (list[idx] && list[idx].durationSec) || 30;
+            render();
+            return;
+          }
+
+          var stretchAct = target.closest('[data-stretch-action]');
+          if (stretchAct) {
+            var sAct = stretchAct.getAttribute('data-stretch-action');
+            var curRun = getActiveRun();
+            var sList = curRun ? buildStretchRoutine(curRun.sorenessArea, curRun.distanceKm) : [];
+            if (sAct === 'toggle') {
+              if (state.stretchRunning) {
+                stopStretchTimer();
+                render();
+              } else {
+                startStretchTimer();
+              }
+            } else if (sAct === 'reset') {
+              stopStretchTimer();
+              state.stretchSecLeft = (sList[state.stretchIdx] && sList[state.stretchIdx].durationSec) || 30;
+              render();
+            } else if (sAct === 'next') {
+              stopStretchTimer();
+              state.stretchIdx = (state.stretchIdx + 1) % Math.max(1, sList.length);
+              state.stretchSecLeft = (sList[state.stretchIdx] && sList[state.stretchIdx].durationSec) || 30;
+              render();
+            }
+            return;
+          }
+
+          var dayBtn = target.closest('[data-toggle-day]');
+          if (dayBtn) {
+            var day = dayBtn.getAttribute('data-toggle-day');
+            state.weeklyDone[day] = !state.weeklyDone[day];
+            saveStore(STORAGE_KEYS.weeklyDone, state.weeklyDone);
+            render();
+            return;
+          }
+
+          var genreBtn = target.closest('[data-set-genre]');
+          if (genreBtn) {
+            state.profile.preferredGenre = genreBtn.getAttribute('data-set-genre');
+            saveStore(STORAGE_KEYS.profile, state.profile);
+            render();
+            return;
+          }
+
+          var bpmBtn = target.closest('[data-play-bpm]');
+          if (bpmBtn) {
+            toggleMetronome(Number(bpmBtn.getAttribute('data-play-bpm')));
+            return;
+          }
+
+          var logModeBtn = target.closest('[data-log-mode]');
+          if (logModeBtn) {
+            state.logDraft.inputMode = logModeBtn.getAttribute('data-log-mode');
+            render();
+          }
+        });
+
+        root.addEventListener('change', function (e) {
+          var t = e.target;
+          if (t.hasAttribute('data-change-tod')) {
+            var active = getActiveRun();
+            if (active) {
+              active.timeOfDay = t.value;
+              saveStore(STORAGE_KEYS.runs, state.runs);
+              render();
+            }
+          } else if (t.hasAttribute('data-weekly-exp')) {
+            state.profile.experience = t.value;
+            saveStore(STORAGE_KEYS.profile, state.profile);
+            render();
+          } else if (t.hasAttribute('data-weekly-goal')) {
+            state.profile.goal = t.value;
+            saveStore(STORAGE_KEYS.profile, state.profile);
+            render();
+          } else if (t.id === 'log-dist') {
+            var km = Number(t.value);
+            state.logDraft.distanceKm = km;
+            var arr = state.logDraft.customSplits.slice();
+            var last = arr[arr.length - 1] || 345;
+            while (arr.length < km) arr.push(last);
+            state.logDraft.customSplits = arr.slice(0, km);
+            render();
+          } else if (t.id === 'log-title') {
+            state.logDraft.title = t.value;
+          } else if (t.id === 'log-date') {
+            state.logDraft.dateISO = t.value;
+          } else if (t.id === 'log-tod') {
+            state.logDraft.timeOfDay = t.value;
+          } else if (t.id === 'log-sore') {
+            state.logDraft.sorenessArea = t.value;
+          } else if (t.id === 'log-min') {
+            state.logDraft.durationMin = Math.max(1, Number(t.value) || 1);
+          } else if (t.id === 'log-sec') {
+            state.logDraft.durationSec = Math.min(59, Math.max(0, Number(t.value) || 0));
+          } else if (t.id === 'log-pattern') {
+            state.logDraft.pattern = t.value;
+          } else if (t.id === 'music-pace-slider') {
+            state.musicPaceSec = Number(t.value);
+            render();
+          }
+        });
+
+        root.addEventListener('input', function (e) {
+          var t = e.target;
+          if (t.id === 'music-pace-slider') {
+            var lbl = document.getElementById('music-pace-label');
+            if (lbl) lbl.textContent = formatPace(Number(t.value)) + ' / km';
+          } else if (t.hasAttribute('data-log-split')) {
+            var idx = Number(t.getAttribute('data-log-split'));
+            var val = Number(t.value);
+            state.logDraft.customSplits[idx] = val;
+            var span = document.getElementById('log-split-val-' + idx);
+            if (span) span.textContent = formatPace(val);
+          }
+        });
+
+        root.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var form = e.target;
+          if (form.id === 'log-run-form') {
+            var titleVal = (document.getElementById('log-title').value || '').trim();
+            var dateVal = document.getElementById('log-date').value || '2026-11-25';
+            var kmVal = Number(document.getElementById('log-dist').value) || 5;
+            var todVal = document.getElementById('log-tod').value;
+            var soreVal = document.getElementById('log-sore').value;
+
+            var splitsSec;
+            if (state.logDraft.inputMode === 'quick') {
+              var m = Math.max(1, Number(document.getElementById('log-min').value) || 25);
+              var s = Math.min(59, Math.max(0, Number(document.getElementById('log-sec').value) || 0));
+              var pat = document.getElementById('log-pattern').value;
+              splitsSec = generateSplitsFromTotal(kmVal, m * 60 + s, pat);
+            } else {
+              splitsSec = state.logDraft.customSplits.slice(0, kmVal);
+            }
+
+            var newRun = {
+              id: 'run-' + Date.now(),
+              title: titleVal || kmVal + 'km 러닝',
+              dateISO: dateVal,
+              distanceKm: kmVal,
+              splitsSec: splitsSec,
+              timeOfDay: todVal,
+              sorenessArea: soreVal,
+              selectedMealTitle: '',
+              completedStretchIds: [],
+            };
+            state.runs.unshift(newRun);
+            state.selectedRunId = newRun.id;
+            state.modal = null;
+            state.activeTab = 'dashboard';
+            state.musicPaceSec = null;
+            saveStore(STORAGE_KEYS.runs, state.runs);
+            render();
+          } else if (form.id === 'profile-form') {
+            state.profile = {
+              name: (document.getElementById('prof-name').value || '').trim() || '러너',
+              weightKg: Math.min(150, Math.max(35, Number(document.getElementById('prof-weight').value) || 70)),
+              gender: document.getElementById('prof-gender').value,
+              ageGroup: document.getElementById('prof-age').value,
+              experience: document.getElementById('prof-exp').value,
+              goal: document.getElementById('prof-goal').value,
+              preferredGenre: document.getElementById('prof-genre').value,
+            };
+            state.modal = null;
+            saveStore(STORAGE_KEYS.profile, state.profile);
+            render();
+          }
+        });
+
+        /* Initial Render */
+        render();
+      })();
+    </script>
+  </body>
+</html>
